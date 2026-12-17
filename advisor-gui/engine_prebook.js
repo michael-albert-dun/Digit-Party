@@ -1,0 +1,229 @@
+// ---- Digit Party engine: exact expectimax for <=7 empties, rollout oracle otherwise ----
+const NB = [], CLS = [];
+for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+  const i = r * 5 + c, nb = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const rr = r + dr, cc = c + dc;
+    if (rr < 0 || rr > 4 || cc < 0 || cc > 4) continue;
+    nb.push(rr * 5 + cc);
+  }
+  NB.push(nb);
+  const er = (r === 0 || r === 4), ec = (c === 0 || c === 4);
+  CLS.push(er && ec ? 0 : (er || ec) ? 1 : 2);
+}
+const P1 = [0.66829,1.30581,0.87735,0.33704,-0.65066,-2.65431,1.7011,1.04305,-0.70461,3.98299,1.47631,-0.21126,2.33385,0.36249,1.26168,2.39618,1.74667,0.75661,2.48777,-0.22751,-3.62227,3.26642,0.64704,-2.49055,3.47107,2.14702,0.22287,-0.37937,0.47972,-0.13957,0.36547,-0.32035,0.07522,1.11586,0.92742,0.44834,-0.97157,0.04216,-0.4978,-0.36156,-1.42342,-1.06321,0.46021,-0.43378,-0.83321,0.85801];
+// endgame rule weights by number of empty cells (index = empties): a, b, g, d
+const QE = [null, null, [1,0,0,0], [0.39,0.55,-0.64,0.30], [0.35,0.21,-0.03,0.17], [0.23,0.38,-0.04,0.34], [0.05,0.19,-0.04,0.19]];
+
+function gainAt(b, c, d) { let n = 0; const nb = NB[c]; for (let k = 0; k < nb.length; k++) if (b[nb[k]] === d) n++; return n * d; }
+function emptyCount(b) { let e = 0; for (let c = 0; c < 25; c++) if (!b[c]) e++; return e; }
+
+function hpolicy(b, d, nxt) {
+  let best = -1, bs = -1e18;
+  for (let c = 0; c < 25; c++) if (!b[c]) {
+    let emp = 0, diff = 0; const nb = NB[c];
+    for (let k = 0; k < nb.length; k++) { const v = b[nb[k]]; if (!v) emp++; else if (v !== d) diff++; }
+    let s = gainAt(b, c, d) + P1[(d - 1) * 3 + CLS[c]] + P1[27 + d - 1] * emp + P1[36 + d - 1] * diff;
+    if (nxt === d && emp > 0) s += P1[45] * d;
+    if (s > bs) { bs = s; best = c; }
+  }
+  return best;
+}
+function ruleMove(q, b, e, cur, nxt) {
+  let best = -1, bs = -1e18;
+  for (let c = 0; c < 25; c++) if (!b[c]) {
+    let emp = 0, diff = 0, ps = 0; const nb = NB[c];
+    for (let k = 0; k < nb.length; k++) { const v = b[nb[k]]; if (!v) emp++; else if (v < 10) { ps += v; if (v !== cur) diff++; } }
+    const s = gainAt(b, c, cur) - q[0] * (e >= 2 ? gainAt(b, c, nxt) : 0) - q[1] * (e >= 3 ? e - 2 : 0) * ps / 9 - q[2] * emp - q[3] * diff;
+    if (s > bs + 1e-12) { bs = s; best = c; }
+  }
+  return best;
+}
+// ---- midgame rule (moves 9-21): points, neighbour-sum, edge, next digit's gain, room to grow ----
+const L_seen = new Uint8Array(25), L_lib = new Uint8Array(25), L_st = new Int32Array(25);
+function liberties(b, c, d) {
+  L_seen.fill(0); L_lib.fill(0); let sp = 0;
+  const nb0 = NB[c];
+  for (let k = 0; k < nb0.length; k++) { const v = nb0[k]; if (b[v] === d && !L_seen[v]) { L_seen[v] = 1; L_st[sp++] = v; } }
+  while (sp) {
+    const nb = NB[L_st[--sp]];
+    for (let k = 0; k < nb.length; k++) {
+      const y = nb[k]; if (y === c) continue;
+      if (b[y] === d) { if (!L_seen[y]) { L_seen[y] = 1; L_st[sp++] = y; } } else if (!b[y]) L_lib[y] = 1;
+    }
+  }
+  let n = 0; for (let i = 0; i < 25; i++) n += L_lib[i]; return n;
+}
+function midMove(b, cur, nxt) {
+  let best = -1, bs = -1e18;
+  for (let c = 0; c < 25; c++) if (!b[c]) {
+    let ps = 0; const nb = NB[c]; for (let k = 0; k < nb.length; k++) ps += b[nb[k]];
+    const s = gainAt(b, c, cur) - 0.120 * ps + (CLS[c] === 1 ? 0.306 : 0) - 0.176 * gainAt(b, c, nxt) + 0.791 * liberties(b, c, cur);
+    if (s > bs + 1e-12) { bs = s; best = c; }
+  }
+  return best;
+}
+// ---- rule for 7-12 empties, fitted to rollout values ----
+const WN = [0.8922, -0.1050, -0.0508, -0.1727, -0.6620, -0.6982, -0.0481, -0.1213];
+const N_E = new Int32Array(25), N_gN = new Int32Array(25), N_potc = new Int32Array(25), N_cnt = new Int32Array(10), N_adj = new Uint8Array(25);
+const KK = []; for (let e = 0; e <= 25; e++) KK.push(1 - Math.pow(8 / 9, e - 1));
+function newRule(b, e, cur, nxt) {
+  let ne = 0, gNall = 0;
+  for (let c = 0; c < 25; c++) {
+    let s = 0; const nb = NB[c]; for (let k = 0; k < nb.length; k++) s += b[nb[k]];
+    N_potc[c] = s;
+    if (!b[c]) { N_E[ne++] = c; const g = gainAt(b, c, nxt); N_gN[c] = g; if (g > gNall) gNall = g; } else N_gN[c] = 0;
+  }
+  const kk = KK[e];
+  let best = -1, bs = -1e18;
+  for (let i = 0; i < ne; i++) {
+    const c = N_E[i]; let emp = 0, diff = 0, pot = 0; N_cnt.fill(0); N_adj.fill(0);
+    const nb = NB[c];
+    for (let k = 0; k < nb.length; k++) { const v = nb[k]; N_adj[v] = 1; const x = b[v]; if (!x) emp++; else { pot += x; N_cnt[x]++; if (x !== cur) diff++; } }
+    let gNa = 0, minp = 1000;
+    if (ne > 1) {
+      for (let j = 0; j < ne; j++) { const c2 = N_E[j]; if (c2 === c) continue;
+        const g = N_gN[c2] + ((cur === nxt && N_adj[c2]) ? nxt : 0); if (g > gNa) gNa = g;
+        const p = N_potc[c2] + (N_adj[c2] ? cur : 0); if (p < minp) minp = p; }
+    } else minp = 0;
+    let lost = 0; for (let d = 1; d <= 9; d++) if (d !== cur) { const v = d * N_cnt[d]; if (v > lost) lost = v; }
+    const s = WN[0] * gainAt(b, c, cur) + WN[1] * gainAt(b, c, nxt) + WN[2] * (e - 2) * pot / 9 + WN[3] * emp + WN[4] * diff + WN[5] * (gNall - gNa) + WN[6] * minp + WN[7] * lost * kk;
+    if (s > bs + 1e-12) { bs = s; best = c; }
+  }
+  return best;
+}
+// continuation policy used inside rollouts (e = empties before this move)
+function compMove(b, e, d, nxt) {
+  if (e >= 2 && e <= 6) return ruleMove(QE[e], b, e, d, nxt);
+  if (e === 1) { for (let c = 0; c < 25; c++) if (!b[c]) return c; }
+  if (e >= 7 && e <= 12) return newRule(b, e, d, nxt);
+  if (e >= 13 && e <= 17) return midMove(b, d, nxt);
+  return hpolicy(b, d, nxt);
+}
+
+// ---- exact solver ----
+function canon(b) {
+  const adj = new Uint8Array(25);
+  for (let c = 0; c < 25; c++) if (!b[c]) for (const n of NB[c]) adj[n] = 1;
+  for (let c = 0; c < 25; c++) if (b[c] && !adj[c]) b[c] = 10;
+}
+let memo = new Map();
+function key(b, cur, nxt) {
+  let lo = 0, hi = 0;
+  for (let c = 0; c < 13; c++) lo = lo * 11 + b[c];
+  for (let c = 13; c < 25; c++) hi = hi * 11 + b[c];
+  return lo + '|' + (hi * 100 + cur * 10 + nxt);
+}
+function Vopt(b, cur, nxt, Q) {
+  const e = emptyCount(b);
+  let k = null;
+  if (!Q) { k = key(b, cur, nxt); const m = memo.get(k); if (m !== undefined) return m; }
+  let best = -1e18;
+  if (Q) for (let c = 0; c < 25; c++) Q[c] = -1e9;
+  for (let c = 0; c < 25; c++) if (!b[c]) {
+    let v = gainAt(b, c, cur);
+    if (e > 1) {
+      const b2 = Int8Array.from(b); b2[c] = cur; canon(b2);
+      if (e === 2) v += Vopt(b2, nxt, 0);
+      else { let s = 0; for (let x = 1; x <= 9; x++) s += Vopt(b2, nxt, x); v += s / 9; }
+    }
+    if (Q) Q[c] = v;
+    if (v > best) best = v;
+  }
+  if (!Q) memo.set(k, best);
+  return best;
+}
+
+// ---- deterministic PRNG ----
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+
+// ---- main entry: onProgress({Q:[25], n, exact, done, alive}); isCancelled() -> bool ----
+// Rollout phase: every candidate cell is played on the same random futures. Cells that trail the leader by more than
+// 4 standard errors (paired difference) are dropped, so the remaining effort goes to the real contenders. With 12 or
+// fewer empties the first two unknown digits are stratified (all 81 combinations equally often).
+async function solve(board, cur, nxt, onProgress, isCancelled, opts) {
+  opts = opts || {};
+  const maxMs = opts.maxMs || 12000, Z = opts.z || 4;
+  const b = Int8Array.from(board);
+  const e = emptyCount(b), t = 25 - e;
+  if (e === 0) { onProgress({ Q: null, n: 0, exact: true, done: true }); return; }
+  if (e === 1) { nxt = 0; }
+  if (e <= 6) {
+    memo = new Map();
+    const Q = new Float64Array(25);
+    Vopt(Int8Array.from(b), cur, e === 1 ? 0 : nxt, Q);
+    onProgress({ Q: Array.from(Q), n: 0, exact: true, done: true });
+    memo = new Map();
+    return;
+  }
+  const strat = e <= 12;
+  const batch = strat ? 162 : 150;
+  const maxN = Math.floor((opts.maxN || 20000) / batch) * batch;
+  const cand = []; for (let c = 0; c < 25; c++) if (!b[c]) cand.push(c);
+  const nc = cand.length, fut = new Int8Array(25), bb = new Int8Array(25);
+  const S = new Float64Array(nc), V = new Int16Array(nc * maxN), frozen = new Float64Array(nc), alive = new Uint8Array(nc).fill(1);
+  let aliveList = cand.map((_, k) => k);
+  let h = 7; for (let c = 0; c < 25; c++) h = (h * 31 + b[c]) >>> 0; h = (h * 31 + cur * 10 + nxt) >>> 0;
+  const rng = makeRng(h ^ 0x9e3779b9);
+  const t0 = Date.now();
+  let n = 0;
+  const buildQ = () => {
+    let L = aliveList[0]; for (const k of aliveList) if (S[k] > S[L]) L = k;
+    const Q = new Array(25).fill(-1e9);
+    for (let k = 0; k < nc; k++) Q[cand[k]] = alive[k] ? S[k] / n : S[L] / n - frozen[k];
+    return { Q, L };
+  };
+  while (n < maxN) {
+    const lim = Math.min(maxN, n + batch);
+    for (; n < lim; n++) {
+      for (let i = t + 2; i < 25; i++) fut[i] = 1 + Math.floor(rng() * 9);
+      if (strat) { const s = n % 81; fut[t + 2] = 1 + (s % 9); fut[t + 3] = 1 + Math.floor(s / 9); }
+      fut[t] = cur; fut[t + 1] = nxt;
+      for (let q = 0; q < aliveList.length; q++) {
+        const k = aliveList[q]; bb.set(b); const c0 = cand[k];
+        let tot = gainAt(bb, c0, cur); bb[c0] = cur;
+        for (let tt = t + 1; tt < 25; tt++) {
+          const d = fut[tt], nx = tt < 24 ? fut[tt + 1] : 0;
+          const c = compMove(bb, 25 - tt, d, nx);
+          tot += gainAt(bb, c, d); bb[c] = d;
+        }
+        V[k * maxN + n] = tot; S[k] += tot;
+      }
+    }
+    // drop cells that are clearly behind the leader (paired comparison on the same futures)
+    if (n >= 300 && aliveList.length > 1) {
+      let L = aliveList[0]; for (const k of aliveList) if (S[k] > S[L]) L = k;
+      const next = [];
+      for (const k of aliveList) {
+        if (k === L) { next.push(k); continue; }
+        let sd1 = 0, sd2 = 0;
+        for (let i = 0; i < n; i++) { const d = V[L * maxN + i] - V[k * maxN + i]; sd1 += d; sd2 += d * d; }
+        const m = sd1 / n, se = Math.sqrt(Math.max(sd2 / n - m * m, 1e-12) / n);
+        if (m > Z * se && m > 0.25) { alive[k] = 0; frozen[k] = m; } else next.push(k);
+      }
+      aliveList = next;
+    }
+    const { Q } = buildQ();
+    const lastBatch = n >= maxN || Date.now() - t0 > maxMs || aliveList.length === 1 || (e === 7 && n >= 3000);
+    onProgress({ Q, n, exact: false, done: lastBatch && e !== 7, alive: aliveList.length });
+    if (isCancelled && isCancelled()) return;
+    if (lastBatch) break;
+    await new Promise(r => setTimeout(r, 0));
+    if (isCancelled && isCancelled()) return;
+  }
+  if (e === 7) {
+    // 7 empties: show the quick estimate first, then replace it with the exact answer (can take several seconds)
+    await new Promise(r => setTimeout(r, 0));
+    memo = new Map();
+    const Qx = new Float64Array(25);
+    Vopt(Int8Array.from(b), cur, nxt, Qx);
+    memo = new Map();
+    onProgress({ Q: Array.from(Qx), n: 0, exact: true, done: true });
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { solve, gainAt, NB, CLS };

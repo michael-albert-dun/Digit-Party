@@ -1,0 +1,7 @@
+W=4 D=3
+lookahead-1 exact: 53.35424
+lookahead-0 exact: 53.00164
+states stored: 160654819  (25147s)
+hindsight (perfect foresight): 54.44241
+online/hindsight: 98.00%
+gap: 1.0882

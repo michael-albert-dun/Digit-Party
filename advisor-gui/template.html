@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digit Party move advisor</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #d9d6cc;
+    --best: #1f9d55; --accent: #2b59c3;
+    --d1:#f3d9d9; --d2:#f6e2cc; --d3:#f4ecc2; --d4:#dfeec6; --d5:#c9ecd9; --d6:#c6e8ec; --d7:#cfdcf6; --d8:#ded2f4; --d9:#f1d1e8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 14px; font-weight: 650; }
+  .layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .left { flex: 0 0 auto; }
+  .right { flex: 1 1 300px; min-width: 280px; }
+  .gridbox { display: grid; grid-template-columns: 22px repeat(5, 62px); grid-template-rows: 22px repeat(5, 62px); gap: 4px; }
+  .axis { color: var(--muted); font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .cell { position: relative; border: 1px solid var(--line); border-radius: 8px; background: #fbfaf7; display: flex; align-items: center; justify-content: center;
+          font-size: 28px; font-weight: 650; cursor: default; user-select: none; }
+  .cell.filled { border-color: #b9b5a8; }
+  .cell.d1{background:var(--d1)} .cell.d2{background:var(--d2)} .cell.d3{background:var(--d3)} .cell.d4{background:var(--d4)} .cell.d5{background:var(--d5)}
+  .cell.d6{background:var(--d6)} .cell.d7{background:var(--d7)} .cell.d8{background:var(--d8)} .cell.d9{background:var(--d9)}
+  .cell.play-empty { cursor: pointer; }
+  .cell.edit { cursor: pointer; }
+  .cell.sel { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .cell .tag { position: absolute; bottom: 3px; right: 5px; font-size: 11px; font-weight: 600; color: #444; }
+  .cell .ghost { font-size: 28px; font-weight: 650; opacity: .32; }
+  .cell.best { box-shadow: inset 0 0 0 3px var(--best); background: #e5f5ea; }
+  .cell.best .tag { color: var(--best); font-size: 13px; }
+  .cell.alt1 { background: #f1f7dc; border-color: #b9c97a; }
+  .cell.alt2 { background: #fbf2d6; border-color: #dcc678; }
+  .cell.alt3 { background: #faeadf; border-color: #e3bc9c; }
+  .cell.hl { outline: 3px solid #e38b1f; outline-offset: 1px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .entry { display: flex; gap: 12px; align-items: flex-end; margin: 0 0 12px; }
+  .entry label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .entry input { width: 64px; height: 56px; font-size: 30px; text-align: center; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  .entry input:focus { outline: none; border-color: var(--accent); }
+  .entry input:disabled { background: #eee; }
+  button { font: inherit; padding: 7px 12px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; color: var(--ink); }
+  button:hover:not(:disabled) { border-color: #999; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--best); border-color: var(--best); color: #fff; font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: #fff; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .stats { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .stats b { color: var(--ink); }
+  .rec { font-size: 18px; font-weight: 650; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 10px; min-height: 18px; }
+  .bar { height: 4px; background: #e8e6df; border-radius: 3px; overflow: hidden; margin: 4px 0 10px; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .15s; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  td, th { padding: 5px 8px; text-align: left; border-bottom: 1px solid #eeece5; font-weight: 400; }
+  th { color: var(--muted); font-size: 12px; }
+  tr.alt { cursor: pointer; }
+  tr.alt:hover { background: #f4f2ea; }
+  tr.top td { font-weight: 650; }
+  td.num, th.num { text-align: right; }
+  .pill { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 12px; background: #e5f5ea; color: #17703c; }
+  .pill.est { background: #eef0f7; color: #445; }
+  .small { font-size: 12px; color: var(--muted); }
+  input.bs { width: 100%; font: 13px ui-monospace, Menlo, Consolas, monospace; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .hint { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .final { font-size: 17px; font-weight: 650; }
+  kbd { background: #eee; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Digit Party move advisor</h1>
+  <div class="layout">
+    <div class="left card">
+      <div class="entry">
+        <div><label for="cur">Current</label><input id="cur" inputmode="numeric" autocomplete="off" maxlength="2"></div>
+        <div><label for="nxt">Next</label><input id="nxt" inputmode="numeric" autocomplete="off" maxlength="2"></div>
+        <button id="rnd" title="Fill the empty Current or Next box with a random digit 1-9 (Enter in an empty box does the same; with both filled it re-rolls the Next digit)">Random digit</button>
+        <div class="seg" id="modeSeg" title="Play: click an empty cell to place the current digit. Edit: click a cell, then type a digit (0 or Backspace clears).">
+          <button id="mPlay" class="on">Play</button><button id="mEdit">Edit board</button>
+        </div>
+      </div>
+      <div class="gridbox" id="grid"></div>
+      <div class="stats" id="stats"></div>
+      <div class="toolbar">
+        <button id="undo" disabled>Undo</button>
+        <button id="clearBoard">New game</button>
+      </div>
+      <div class="small" style="margin-top:12px">Board (25 characters, row by row, <code>.</code> = empty)</div>
+      <input class="bs" id="bstr" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="right card">
+      <div class="rec" id="rec">Enter the current and next digits</div>
+      <div class="sub" id="sub"></div>
+      <div class="bar"><i id="prog"></i></div>
+      <button class="primary" id="placeBest" disabled>Place best move <span class="small" style="color:#d6f0df">(Enter)</span></button>
+      <div style="height:12px"></div>
+      <table id="alts"></table>
+      <div style="margin-top:8px"><button id="showAll" style="display:none">Show all cells</button></div>
+      <div class="hint">
+        Type the current digit, then the next one; the advice appears when both are in. <kbd>Enter</kbd> places the best move, then the next digit becomes the current one. If a digit box is empty, <kbd>Enter</kbd> (or the Random digit button) fills it with a random digit, which is handy for playing out a game. Undo is deterministic: after undoing, the same upcoming digits come back in the same order, until you type a different digit or re-roll.
+        Click any highlighted cell or row to place the digit there instead. Edit mode is for setting up a position by hand.
+        Cells are <b>row, column</b> counted from 1 at the top left. "behind" = expected points lost versus the best move; cells far behind are dropped early, so their figures are rougher.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="engine" type="text/plain">
+/*ENGINE*/
+</script>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const NAIVE = [0,0,1,3,6,8,11,13,17,20,22,26,29,31,35,39,42,44,48,52,55,57,61,65,69,72];
+  const engineSrc = $('engine').textContent;
+  const NBR = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    const nb = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue; const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < 5 && cc >= 0 && cc < 5) nb.push(rr * 5 + cc);
+    }
+    NBR.push(nb);
+  }
+
+  let board = new Array(25).fill(0), cur = 0, nxt = 0, mode = 'play', sel = -1;
+  let hist = [], future = [], result = null, token = 0, worker = null, hl = -1, showAll = false, fallbackCancel = null;
+
+  const gridEl = $('grid'), cells = [];
+  gridEl.appendChild(document.createElement('div'));
+  for (let c = 0; c < 5; c++) { const a = document.createElement('div'); a.className = 'axis'; a.textContent = c + 1; gridEl.appendChild(a); }
+  for (let r = 0; r < 5; r++) {
+    const a = document.createElement('div'); a.className = 'axis'; a.textContent = r + 1; gridEl.appendChild(a);
+    for (let c = 0; c < 5; c++) {
+      const el = document.createElement('div'); el.className = 'cell'; const i = r * 5 + c;
+      el.addEventListener('click', () => onCell(i));
+      gridEl.appendChild(el); cells.push(el);
+    }
+  }
+
+  const empties = () => board.reduce((n, v) => n + (v ? 0 : 1), 0);
+  function score() {
+    let s = 0;
+    for (let i = 0; i < 25; i++) if (board[i]) for (const j of NBR[i]) if (j > i && board[j] === board[i]) s += board[i];
+    return s;
+  }
+  function naive() {
+    const cnt = new Array(10).fill(0); board.forEach(v => { if (v) cnt[v]++; });
+    let o = 0; for (let d = 1; d <= 9; d++) o += d * NAIVE[cnt[d]]; return o;
+  }
+  const rc = i => 'row ' + (Math.floor(i / 5) + 1) + ', col ' + (i % 5 + 1);
+
+  // ---------- engine runner ----------
+  function stopEngine() {
+    token++;
+    if (worker) { worker.terminate(); worker = null; }
+    if (fallbackCancel) { fallbackCancel.v = true; fallbackCancel = null; }
+  }
+  function startEngine() {
+    stopEngine(); result = null;
+    const e = empties();
+    const ready = e > 0 && cur && (e === 1 || nxt);
+    if (!ready) { render(); return; }
+    const my = token, job = { board: board.slice(), cur, nxt: e === 1 ? 0 : nxt, opts: { maxN: 20000, maxMs: 12000 } };
+    const onProg = p => { if (my !== token) return; result = p; render(); };
+    function fallback() {
+      if (my !== token) return;
+      const mod = new Function(engineSrc + '\n;return {solve};')();
+      const cancel = { v: false }; fallbackCancel = cancel;
+      mod.solve(job.board, job.cur, job.nxt, onProg, () => cancel.v || my !== token, job.opts);
+    }
+    try {
+      const src = engineSrc + '\nself.onmessage=function(ev){var j=ev.data;solve(j.board,j.cur,j.nxt,function(p){self.postMessage(p);},function(){return false;},j.opts);};';
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      worker = new Worker(url);
+      worker.onmessage = ev => onProg(ev.data);
+      worker.onerror = () => { if (worker) { worker.terminate(); worker = null; } fallback(); };
+      worker.postMessage(job);
+    } catch (err) { worker = null; fallback(); }
+    render();
+  }
+
+  // ---------- state changes ----------
+  function snapshot() { hist.push({ board: board.slice(), cur, nxt }); }
+  // digits revealed after the current point that were undone; replayed in order so undo/redo is deterministic
+  function autofill() { if (!nxt && empties() > 1 && future.length) nxt = future.shift(); }
+  function place(i) {
+    if (!cur || board[i]) return;
+    snapshot();
+    board[i] = cur; cur = nxt; nxt = 0; hl = -1;
+    autofill();
+    syncInputs();
+    startEngine();
+    const e = empties();
+    if (e === 0) { $('cur').blur(); $('nxt').blur(); }
+    else if (!cur) $('cur').focus(); else if (e > 1) $('nxt').focus();
+  }
+  function bestCell() {
+    if (!result || !result.Q) return -1;
+    let b = -1, bq = -1e18; for (let i = 0; i < 25; i++) if (!board[i] && result.Q[i] > bq) { bq = result.Q[i]; b = i; }
+    return b;
+  }
+  function onCell(i) {
+    if (mode === 'edit') { sel = i; render(); return; }
+    if (!board[i] && cur) place(i);
+  }
+  function setMode(m) {
+    mode = m; sel = -1;
+    $('mPlay').classList.toggle('on', m === 'play'); $('mEdit').classList.toggle('on', m === 'edit');
+    if (m === 'edit') { $('cur').blur(); $('nxt').blur(); }
+    render();
+  }
+  function syncInputs() {
+    $('cur').value = cur || ''; $('nxt').value = nxt || '';
+    $('nxt').disabled = empties() <= 1;
+    $('cur').disabled = empties() === 0;
+  }
+  function boardChanged() { syncInputs(); startEngine(); }
+
+  // ---------- inputs ----------
+  function digitsOf(s) { return (s.match(/[1-9]/g) || []).map(Number); }
+  $('cur').addEventListener('input', () => {
+    future = [];
+    const d = digitsOf($('cur').value);
+    cur = d[0] || 0;
+    if (d.length > 1 && empties() > 1) nxt = d[1];
+    syncInputs();
+    if (d.length > 1 || (cur && empties() > 1 && !nxt)) { if (empties() > 1) $('nxt').focus(); }
+    startEngine();
+  });
+  $('nxt').addEventListener('input', () => {
+    future = [];
+    const d = digitsOf($('nxt').value);
+    nxt = d.length ? d[d.length - 1] : 0;
+    syncInputs(); startEngine();
+  });
+  for (const id of ['cur', 'nxt']) $(id).addEventListener('focus', () => $(id).select());
+  $('mPlay').onclick = () => setMode('play');
+  $('mEdit').onclick = () => setMode('edit');
+  $('placeBest').onclick = () => { const b = bestCell(); if (b >= 0) place(b); };
+  $('undo').onclick = undo;
+  function undo() {
+    const h = hist.pop(); if (!h) return;
+    if (nxt) future.unshift(nxt);
+    board = h.board; cur = h.cur; nxt = h.nxt; hl = -1; syncInputs(); startEngine();
+  }
+  $('clearBoard').onclick = () => {
+    if (board.some(v => v) && !confirm('Start a new game and clear the board?')) return;
+    hist = []; future = []; board = new Array(25).fill(0); cur = 0; nxt = 0; sel = -1; syncInputs(); startEngine(); $('cur').focus();
+  };
+  function fillRandom(reroll) {
+    const e = empties(); if (e === 0) return;
+    const r = () => 1 + Math.floor(Math.random() * 9);
+    if (!cur) { future = []; cur = r(); if (e > 1 && !nxt) $('nxt').focus(); }
+    else if (e > 1 && !nxt) { nxt = r(); }
+    else if (reroll && e > 1) { future = []; nxt = r(); }   // re-rolling the next digit discards any undone future
+    else return;
+    syncInputs(); startEngine();
+  }
+  $('rnd').onclick = () => { fillRandom(true); };
+  $('showAll').onclick = () => { showAll = !showAll; render(); };
+  $('bstr').addEventListener('change', () => {
+    const s = $('bstr').value.replace(/\s+/g, '');
+    if (s.length !== 25 || /[^.0-9]/.test(s)) { render(); return; }
+    snapshot(); future = []; board = [...s].map(ch => ch === '.' || ch === '0' ? 0 : +ch); boardChanged();
+  });
+  document.addEventListener('keydown', ev => {
+    const inField = ev.target && ev.target.tagName === 'INPUT';
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); undo(); return; }
+    if (ev.target && ev.target.id === 'bstr') return;
+    if (ev.key === 'Enter' && !ev.target.closest('button')) { const b = bestCell(); ev.preventDefault(); if (b >= 0) place(b); else if (mode === 'play') fillRandom(); return; }
+    if (mode === 'edit' && sel >= 0 && !inField) {
+      if (/^[1-9]$/.test(ev.key)) { snapshot(); future = []; board[sel] = +ev.key; ev.preventDefault(); boardChanged(); }
+      else if (ev.key === '0' || ev.key === 'Backspace' || ev.key === 'Delete') { if (board[sel]) snapshot(); future = []; board[sel] = 0; ev.preventDefault(); boardChanged(); }
+      else if (ev.key === 'Escape') { sel = -1; render(); }
+      else if (ev.key.startsWith('Arrow')) {
+        let r = Math.floor(sel / 5), c = sel % 5;
+        if (ev.key === 'ArrowUp') r = Math.max(0, r - 1); if (ev.key === 'ArrowDown') r = Math.min(4, r + 1);
+        if (ev.key === 'ArrowLeft') c = Math.max(0, c - 1); if (ev.key === 'ArrowRight') c = Math.min(4, c + 1);
+        sel = r * 5 + c; ev.preventDefault(); render();
+      }
+    } else if (mode === 'play' && !inField && /^[1-9]$/.test(ev.key)) {
+      // typing a digit with nothing focused goes to whichever entry box is waiting
+      const target = !cur ? $('cur') : (!nxt && empties() > 1 ? $('nxt') : null);
+      if (target) { target.focus(); }
+    }
+  });
+
+  // ---------- rendering ----------
+  function render() {
+    const e = empties(), best = bestCell();
+    const Q = result && result.Q;
+    const bq = best >= 0 ? Q[best] : 0;
+    for (let i = 0; i < 25; i++) {
+      const el = cells[i], v = board[i];
+      let cls = 'cell';
+      if (v) cls += ' filled d' + v;
+      if (!v && mode === 'play' && cur) cls += ' play-empty';
+      if (mode === 'edit') cls += ' edit';
+      if (i === sel) cls += ' sel';
+      let html = v ? String(v) : '', tag = '';
+      if (!v && Q && Q[i] > -1e8) {
+        const reg = bq - Q[i];
+        if (i === best) { cls += ' best'; tag = '★'; }
+        else if (reg <= 0.5) { cls += ' alt1'; tag = '−' + reg.toFixed(1); }
+        else if (reg <= 1.5) { cls += ' alt2'; tag = '−' + reg.toFixed(1); }
+        else if (reg <= 4) { cls += ' alt3'; tag = '−' + reg.toFixed(1); }
+        if (i === best || reg <= 4) html = '<span class="ghost">' + cur + '</span>';
+      }
+      if (i === hl) cls += ' hl';
+      el.className = cls;
+      el.innerHTML = html + (tag ? '<span class="tag">' + tag + '</span>' : '');
+    }
+    // stats
+    const sc = score();
+    if (e === 0) {
+      const o = naive();
+      $('stats').innerHTML = '<span class="final">Final score ' + sc + ' of naive optimum ' + o + ' (' + (o ? (100 * sc / o).toFixed(1) : '–') + '%)</span>';
+    } else {
+      $('stats').innerHTML = 'Score so far <b>' + sc + '</b> · move <b>' + (26 - e) + '</b> of 25 · empty cells <b>' + e + '</b>';
+    }
+    $('undo').disabled = hist.length === 0;
+    if (document.activeElement !== $('bstr')) $('bstr').value = board.map(v => v || '.').join('');
+    $('nxt').disabled = e <= 1; $('cur').disabled = e === 0;
+    $('placeBest').disabled = best < 0;
+    // recommendation panel
+    const rec = $('rec'), sub = $('sub'), prog = $('prog'), tbl = $('alts');
+    if (e === 0) { rec.textContent = 'Game complete'; sub.textContent = ''; prog.style.width = '0'; tbl.innerHTML = ''; $('showAll').style.display = 'none'; return; }
+    if (!Q) {
+      const ready = cur && (e === 1 || nxt);
+      rec.textContent = ready ? 'Thinking…' : (!cur ? 'Enter the current digit' : 'Enter the next digit');
+      sub.textContent = ''; prog.style.width = ready ? '4%' : '0'; tbl.innerHTML = ''; $('showAll').style.display = 'none'; return;
+    }
+    rec.textContent = 'Place ' + cur + ' at ' + rc(best);
+    const exact = result.exact;
+    sub.innerHTML = result.book ? '<span class="pill">book</span> opening book: searched in advance with ' + result.n.toLocaleString() + ' futures per position' : exact ? '<span class="pill">exact</span> all remaining outcomes solved'
+      : '<span class="pill est">estimate</span> from ' + result.n.toLocaleString() + ' simulated futures' + (result.alive > 1 ? ' (' + result.alive + ' cells still in contention)' : '') + (result.done ? '' : (empties() === 7 ? ' … solving exactly, up to ~30 s' : ' … still refining'));
+    prog.style.width = (exact || result.done ? 100 : Math.max(4, 100 * result.n / (empties() === 7 ? 3000 : 20000))) + '%';
+    const rows = [];
+    for (let i = 0; i < 25; i++) if (!board[i]) rows.push({ i, reg: bq - Q[i], gain: gainOf(i, cur) });
+    rows.sort((a, b) => a.reg - b.reg);
+    const limit = showAll ? rows.length : Math.min(8, Math.max(5, rows.filter(r => r.reg <= 1).length));
+    const shown = rows.slice(0, Math.min(limit, rows.length));
+    let h = '<tr><th>Cell</th><th class="num">Scores now</th><th class="num">Points behind best</th></tr>';
+    shown.forEach((r, k) => {
+      h += '<tr class="alt' + (k === 0 ? ' top' : '') + '" data-i="' + r.i + '"><td>' + (k === 0 ? '★ ' : '') + rc(r.i) + '</td><td class="num">' + (r.gain ? '+' + r.gain : '0') +
+           '</td><td class="num">' + (k === 0 ? 'best' : r.reg.toFixed(2)) + '</td></tr>';
+    });
+    tbl.innerHTML = h;
+    $('showAll').style.display = rows.length > shown.length || showAll ? '' : 'none';
+    $('showAll').textContent = showAll ? 'Show fewer' : 'Show all ' + rows.length + ' cells';
+    tbl.querySelectorAll('tr.alt').forEach(tr => {
+      const i = +tr.dataset.i;
+      tr.addEventListener('mouseenter', () => { hl = i; cells[i].classList.add('hl'); });
+      tr.addEventListener('mouseleave', () => { hl = -1; cells[i].classList.remove('hl'); });
+      tr.addEventListener('click', () => place(i));
+    });
+  }
+  function gainOf(i, d) { let n = 0; for (const j of NBR[i]) if (board[j] === d) n++; return n * d; }
+
+  // buttons should not keep keyboard focus, otherwise Enter would re-trigger them instead of placing the best move
+  document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button'); if (b) b.blur(); });
+  syncInputs(); render(); $('cur').focus();
+})();
+</script>
+</body>
+</html>

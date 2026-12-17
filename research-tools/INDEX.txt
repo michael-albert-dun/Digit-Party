@@ -1,0 +1,34 @@
+dump.cpp: // liberties: empty cells (other than c) adjacent to the same-digit cluster that c would join
+dump3.cpp: (no leading comment)
+dump3b.cpp: (no leading comment)
+fit3.cpp: (no leading comment)
+hs.cpp: // ---------------- lean exact solver ----------------
+mid.cpp: // composite continuation: heuristic p1 until 6 empties, then fitted endgame rules
+orc.cpp: // choose a move: policy kinds: 0 composite, 1 composite+mid rule, 2 exact endgame (<=7) else p1 composite, 3 
+orc2.cpp: // choose a move: policy kinds: 0 composite, 1 composite+mid rule, 2 exact endgame (<=7) else p1 composite, 3 
+q2.cpp: (no leading comment)
+q3.cpp: (no leading comment)
+q4.cpp: (no leading comment)
+q5.cpp:   // ab: board cur nxt N seed A B
+q6.cpp:   // strata index s = d0 + 9*d1 + 81*d2 (digits in order of arrival: d0 first)
+q7.cpp: // for a position reached by policy play, take the two best cells by the midgame-rule score and measure how mu
+query.cpp: (no leading comment)
+scen.cpp: // reuse Vopt from endgame by including its source minus main: quick copy
+seqdump.cpp: (no leading comment)
+wg.cpp: (no leading comment)
+wg2.cpp: (no leading comment)
+wg3.cpp: (no leading comment)
+an.py: (no leading comment)
+feat.py:     # best-digit potential of the empty neighbours (room for a big cluster)
+feat2.py:     # cluster of the placed cell
+fit2.py: (no leading comment)
+gbm.py: (no leading comment)
+lc.py: (no leading comment)
+lg.py:     # target distribution softmax(Y/tau) within positions
+mlp.py: (no leading comment)
+sel.py: (no leading comment)
+worst.py: (no leading comment)
+vf/eval.cpp: (no leading comment)
+vf/gen.cpp: (no leading comment)
+vf/fit.py: (no leading comment)
+vf/common.h:   // largest connected empty region

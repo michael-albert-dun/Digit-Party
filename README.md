@@ -1,0 +1,40 @@
+# Digit Party research project
+
+Exploration of the daily puzzle at https://digit.party (5×5 grid, 25 random digits 1–9, see only the current and next digit, equal neighbours score the digit's value). Goal: understand how good honest online play can be ("God's percentage") and build a strong advisor. See `CLAUDE.md` for the rules, terminology, results so far and working conventions.
+
+## Layout
+| Folder | What |
+|---|---|
+| `src/` | shared C++ engine: `sim.cpp` (game, heuristics, naive optimum), `endgame.cpp` (exact endgame solver), `fit.cpp`, `midplay.cpp` (midgame rules; includes the others) |
+| `params/p1.txt` | tuned heuristic parameters (loaded by `loadP`; programs find the file through the env var `DP_PARAMS`, set by `experiments/common.sh`) |
+| `experiments/` | one folder per experiment; each has a README, code, run script, summary script, `results/` (data) and `bin/` (compiled programs, safe to delete) |
+| `advisor-gui/` | sources of the single-file HTML advisor (engine, template, tests) and how to rebuild it |
+| `docs/` | `Digit-Party-Heuristics.md` (rules write-up, needs updating), `Digit-Party-Advisor-Guide.md` (plain-language guide to the advisor) |
+| `research-tools/` | early exploratory C++/Python tools from the tuning/analysis phase (sandbox-only until the reorganisation; not maintained, may not build) |
+| `archive/` | the pre-reorganisation flat layout, moved intact; delete when happy |
+
+## Experiments
+| # | Folder | Question | Status |
+|---|---|---|---|
+| 01 | `01-advisor-vs-rules` | advisor vs best rules, first 1303 paired games | done (superseded by 02) |
+| 02 | `02-score-distribution` | distribution of the advisor's % of naive optimum | done, 3303 games |
+| 03 | `03-opening-book` | exhaustive search for the first two moves | done |
+| 04 | `04-lookahead-k` | value of seeing k digits ahead (lower bounds) | done |
+| 05 | `05-price-of-order` | exact price of unknown order, last 3–9 moves; advisor-board check (gap3) | gap/gap2 done; **gap3 to run** |
+| 06 | `06-policy-share` | policy vs rules vs hindsight at 7–14 empties | done |
+| 07 | `07-first-divergence` | first move where rules and advisor differ | done |
+| 08 | `08-trajectory-disagreements` | advisor-vs-rules value at each decision | done |
+| 09 | `09-exact-small-board` | exact solve of 3×3/4×4 boards | 3×3 and 4×4 (digits 1–3) done |
+
+## Running something
+```
+cd experiments/05-price-of-order
+caffeinate -i bash run_gap3.sh            # args are documented at the top of each run script
+python3 gsum4.py                          # summary; safe to run while the job is running
+```
+Run scripts compile into `bin/`, write to `results/`, are resumable (rerun the same command) and use a shared job pool. On a Linux machine use `CXX=g++`.
+
+## Conventions
+- Compare policies on identical sequences (game `g` ↔ seed `5000000+g`; the position experiments use `6000000+g`).
+- Percent of naive optimum = mean of per-game ratios; naive optimum uses the exact M(n) table (see CLAUDE.md).
+- Keep data out of the code folders: raw results only in `results/`.
