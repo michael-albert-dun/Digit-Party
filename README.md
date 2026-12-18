@@ -28,7 +28,7 @@ Exploration of the daily puzzle at https://digit.party (5×5 grid, 25 random dig
 | 10 | `10-disagreement-catalogue` | log every advisor-vs-rules disagreement with its board (plus agreements as controls) | run (1000 games, 7094 disagreements) |
 | 11 | `11-better-rule` | fit a middle-game rule to the advisor's choices, play it against the old rules | fitted; +0.46 pts/game vs old rules; not yet in the advisor |
 | 12 | `12-advisor-with-fitted-rule` | full advisor using the fitted rule for rollouts, paired with the old advisor on the same game ids | run (2000 games): advisor +0.44 +- 0.20 pts/game with the fitted rule |
-| 13 | `13-close-the-loop` | overnight job: loop cycles (new advisor teaches a new rule) then a big paired three-way advisor test | set up; not yet run |
+| 13 | `13-close-the-loop` | overnight job: loop cycles (new advisor teaches a new rule) then a big paired three-way advisor test | run overnight: loop converged (+0.76 rules-vs-rules), no further advisor gain |
 
 ## Running something
 ```

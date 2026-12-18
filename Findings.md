@@ -20,7 +20,7 @@ In about 1 game in 20 the naive optimum can't actually be reached by any arrange
 
 - Simple hand-written rules score about **90.5%** of the naive optimum. **[Measured]**
 - The full advisor (it tries out each move by playing many random futures forward, and plays the last few moves exactly) scores about **92.5%**, give or take 0.1, over 3,300 games. **[Measured]**
-- A rule fitted to the advisor's choices (next section) improves the advisor itself a little: on the same 2,000 games it scores about **92.7%** instead of 92.4%, i.e. +0.44 points a game with an error of about 0.2. Probably real, not certain. **[Measured]** The advisor in the GUI now uses it.
+- A rule fitted to the advisor's choices (next section) improves the advisor itself a little: on 3,400 paired games it scores about **92.7%** instead of 92.5%, i.e. about +0.37 points a game with an error of about 0.15 (+0.2 percentage points). Probably real, but small. **[Measured]** The advisor in the GUI now uses it.
 - The advisor beats the old rules by about 3 points a game on average, but any single game can swing by 50 points either way. Luck of the deal dominates. **[Measured]**
 - Percentages quoted before 17 December in older notes are about 0.3 points too high, because of an inexact table we have since fixed. **[Measured]**
 
@@ -40,7 +40,8 @@ We then fitted a new cell-scoring rule for the middle of the game (8 to 18 empty
 
 - Played against the old rules on 500,000 fresh games, the new rule gains about **0.66 points a game** (about 0.45% of the naive optimum) and stopped improving after the second round. That is roughly a fifth of the advisor's own edge over the rules. **[Measured]**
 - It did not help in the opening (first 6 or 7 moves): nothing simple predicted the advisor's choices there. **[Measured]**
-- Put inside the advisor as the way it plays out its simulated futures, it gave about +0.44 points a game (error about 0.2). **[Measured, modest evidence]** The first 700 games had looked better (+0.74); that was partly luck.
+- Put inside the advisor as the way it plays out its simulated futures, it gave about +0.37 points a game (error about 0.15; 3,400 paired games). **[Measured, modest evidence]** Earlier looks at fewer games read higher (+0.74, then +0.44); that was partly luck.
+- We then repeated the whole loop four more times (the improved advisor labelling fresh games, a new rule fitted, and so on). The rule alone improved a little more, to about +0.76 points a game over the old rules, and then stopped. But putting those rules inside the advisor made no measurable difference (-0.06, error 0.14). So this way of improving the advisor has probably hit its plateau. **[Measured]** That is a limit of this method, not evidence about how good perfect play can be.
 
 ## The price of not knowing the future
 
@@ -73,6 +74,6 @@ On 3×3 and 4×4 boards with only digits 1 to 3, solved exactly, the best online
 
 - Is the 90% rollout-capture assumption right at 10 to 14 empties? (A stronger search would tell us.)
 - How much of the advisor-to-ceiling gap is real? We have no measurement at 15 to 24 empties.
-- Does repeating the loop (the improved advisor teaching a better rule) keep paying, or has it flattened?
+- A stronger continuation (for example a short search instead of a fixed rule) inside the advisor's simulations might lift the plateau; we have not tried it.
 - The opening book was computed with the old rollout rule and has not been recomputed.
 - Can the opening be improved by a different kind of rule? Nothing we tried predicted the advisor's early choices.

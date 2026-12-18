@@ -53,3 +53,8 @@ Michael's exploration of the single-player puzzle Digit Party: heuristics, a sea
 - God's percentage: lower bound now the advisor (~92.7-92.8%), ceiling ~94.0%, best guess 93.0-93.5%.
 - GUI (`advisor-gui/Digit-Party-Advisor.html`) now uses the fitted rule in its rollouts (`fitMove` in `engine.js`, weights from round2, checked against Python on 300 positions). It is ~1.3-2x slower per future at 12-18 empties. The opening book still comes from the old rule. Pre-change versions kept as `*_prefit.*`.
 - Open: repeat the loop with the new advisor as teacher; recompute the opening book with the new rule; more games for experiment 12 (resumable: `run_adv4.sh 6 4000 round2`).
+
+## Update 19 Dec 2026: closing the loop (experiment 13, overnight)
+- Rules-vs-rules gain over old rules (500k paired games): round2 +0.657, loop1 +0.751, loop2 +0.763, loop3 +0.762, loop4 +0.763 (converged at loop2). Weights in `experiments/11-better-rule/weights/loop*.txt`.
+- Paired advisor test, 3418 ids (2000-5417): advisor(round2) - old advisor +0.37 +- 0.15 pts/game (+0.21 pp of naive; 92.67% vs 92.46%); advisor(loop2) - old +0.31 +- 0.15; advisor(loop2) - advisor(round2) -0.06 +- 0.14. So the loop gives no further gain for the advisor; GUI stays on round2.
+- Best-known online strategy ~92.7%; ceiling ~94.0%; best guess for God 93.0-93.5% (Argued). Possible next: nested/short-search continuation inside rollouts; check 90% capture assumption at 10-14 empties; recompute opening book with the new rule.
