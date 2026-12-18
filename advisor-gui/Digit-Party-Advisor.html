@@ -207,10 +207,67 @@ function newRule(b, e, cur, nxt) {
   }
   return best;
 }
+// ---- fitted middle-game rule (experiment 11, round 2): used as the rollout continuation at 8..18 empties ----
+// score(c) = sum_k W[k]*x_k(c), W = th/sd from a fit of the full advisor's choices; features as in newrule.cpp (29 of them).
+const FITW = new Array(26).fill(null);
+FITW[13] = Float64Array.from([0.675362634,0.0377582136,-0.03901568,-0.471610942,1.52317343,0.178579213,-0.0917151444,-0.605527037,-0.011071339,0.108316163,2.19434503,-0.605317843,-0.873620066,1.9469787,-1.76248012,0.727664502,3.13669598,-0.0162941167,-0.622831546,-0.0452087254,-0.0686588604,-0.0171706466,0.163930166,-0.00234645792,1.81224873,-0.426363352,-0.0476769878,0.0531916632,0.268437457]);
+FITW[14] = FITW[13];
+FITW[15] = FITW[13];
+FITW[16] = FITW[13];
+FITW[17] = FITW[13];
+FITW[18] = FITW[13];
+FITW[8] = Float64Array.from([0.536864475,-0.036745878,0.169122285,-0.543161095,0.835198359,0.472815751,-0.072476746,-0.406038387,-0.0234055777,-0.0553178938,1.0527382,-0.482072433,-0.0385175533,1.26906607,-0.90977166,0.198275641,1.36780874,0.00282061374,-0.554270477,-0.0543488609,-0.0367014334,-0.0523772124,0.11360924,-0.106572797,0.915523055,-0.249180108,-0.390914545,0.0379624098,0.227843357]);
+FITW[9] = FITW[8];
+FITW[10] = FITW[8];
+FITW[11] = FITW[8];
+FITW[12] = FITW[8];
+const ORB = [0,1,2,1,0, 1,3,4,3,1, 2,4,5,4,2, 1,3,4,3,1, 0,1,2,1,0];
+const F_potc = new Int32Array(25), F_gN = new Int32Array(25), F_E = new Int32Array(25), F_adj = new Uint8Array(25), F_cnt = new Int32Array(10);
+const F_mem = new Uint8Array(25), F_lib = new Uint8Array(25), F_st = new Int32Array(25);
+function fitMove(b, e, cur, nxt) {
+  const W = FITW[e];
+  let ne = 0, gNall = 0, nbCur = 0;
+  for (let c = 0; c < 25; c++) {
+    let s = 0; const nb = NB[c]; for (let k = 0; k < nb.length; k++) s += b[nb[k]];
+    F_potc[c] = s; if (b[c] === cur) nbCur++;
+    if (!b[c]) { F_E[ne++] = c; const g = gainAt(b, c, nxt); F_gN[c] = g; if (g > gNall) gNall = g; } else F_gN[c] = 0;
+  }
+  const kk = KK[e];
+  let best = -1, bs = -1e18;
+  for (let i = 0; i < ne; i++) {
+    const c = F_E[i]; const nb = NB[c]; F_adj.fill(0); F_cnt.fill(0);
+    let emp = 0, diff = 0, pot = 0, same = 0, sn = 0;
+    for (let k = 0; k < nb.length; k++) { const v = nb[k]; F_adj[v] = 1; const x = b[v];
+      if (!x) emp++; else { pot += x; F_cnt[x]++; if (x !== cur) diff++; if (x === cur) same++; if (x === nxt) sn++; } }
+    let gNa = 0, minp = 1000;
+    if (ne > 1) {
+      for (let j = 0; j < ne; j++) { const c2 = F_E[j]; if (c2 === c) continue;
+        const g = F_gN[c2] + ((cur === nxt && F_adj[c2]) ? nxt : 0); if (g > gNa) gNa = g;
+        const p = F_potc[c2] + (F_adj[c2] ? cur : 0); if (p < minp) minp = p; }
+    } else minp = 0;
+    let lost = 0; for (let d = 1; d <= 9; d++) if (d !== cur) { const v = d * F_cnt[d]; if (v > lost) lost = v; }
+    const kd = CLS[c] === 0 ? 2 : CLS[c] === 1 ? 1 : 0, o = ORB[c];
+    // clusters of cells equal to cur that this placement would join
+    F_mem.fill(0); let ncl = 0, csz = 0;
+    for (let k = 0; k < nb.length; k++) { const j = nb[k]; if (b[j] !== cur || F_mem[j]) continue;
+      ncl++; let sp = 0; F_st[sp++] = j; F_mem[j] = 1;
+      while (sp) { const u = F_st[--sp]; csz++; const nu = NB[u]; for (let q = 0; q < nu.length; q++) { const v = nu[q]; if (b[v] === cur && !F_mem[v]) { F_mem[v] = 1; F_st[sp++] = v; } } } }
+    F_lib.fill(0); let lib = 0;
+    for (let u = 0; u < 25; u++) if (F_mem[u] || u === c) { const nu = NB[u]; for (let q = 0; q < nu.length; q++) { const v = nu[q]; if (!b[v] && v !== c && !F_lib[v]) { F_lib[v] = 1; lib++; } } }
+    const s = W[0] * cur * same + W[1] * nxt * sn + W[2] * emp + W[3] * diff + W[4] * (kd === 2) + W[5] * (kd === 1) + W[6] * (e - 2) * pot / 9 + W[7] * (gNall - gNa) + W[8] * minp + W[9] * lost * kk
+      + W[10] * same + W[11] * sn + W[12] * (o === 1) + W[13] * (o === 2) + W[14] * (o === 3) + W[15] * (o === 4) + W[16] * (o === 5)
+      + W[17] * cur * emp + W[18] * cur * (kd === 2) + W[19] * cur * (kd === 1) + W[20] * nbCur * emp + W[21] * e * emp + W[22] * e * (kd === 2) + W[23] * e * (kd === 1)
+      + W[24] * ncl + W[25] * lib + W[26] * csz + W[27] * cur * lib + W[28] * cur * ncl;
+    if (s > bs) { bs = s; best = c; }
+  }
+  return best;
+}
+
 // continuation policy used inside rollouts (e = empties before this move)
 function compMove(b, e, d, nxt) {
   if (e >= 2 && e <= 6) return ruleMove(QE[e], b, e, d, nxt);
   if (e === 1) { for (let c = 0; c < 25; c++) if (!b[c]) return c; }
+  if (e >= 8 && e <= 18) return fitMove(b, e, d, nxt);
   if (e >= 7 && e <= 12) return newRule(b, e, d, nxt);
   if (e >= 13 && e <= 17) return midMove(b, d, nxt);
   return hpolicy(b, d, nxt);
@@ -372,7 +429,7 @@ async function solve(board, cur, nxt, onProgress, isCancelled, opts) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { solve, gainAt, NB, CLS, bookLookup, BOOK };
+if (typeof module !== 'undefined') module.exports = { solve, gainAt, NB, CLS, bookLookup, BOOK, fitMove, compMove };
 
 </script>
 

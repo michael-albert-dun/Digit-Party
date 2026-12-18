@@ -1,5 +1,6 @@
 # Fits the middle-game rule (13-18 and 8-12 empties) from the experiment-10 log and writes newrule_weights.txt (+ newrule_testpos.txt, used to check the C++ port against this script).
-# Needs numpy and scipy.  Run from this folder: python3 fit_rule.py
+# Needs numpy and scipy.  Usage (from this folder):  python3 fit_rule.py weights/roundK.txt log1 [log2 ...]
+#   logs: experiment-10 log and any results/dagger_rN.txt (all pooled).  Writes weights/roundK.txt and weights/roundK.testpos.
 import numpy as np, sys, math
 from scipy.optimize import minimize
 NB=[[(r+dr)*5+c+dc for dr in(-1,0,1) for dc in(-1,0,1) if (dr or dc) and 0<=r+dr<5 and 0<=c+dc<5] for r in range(5) for c in range(5)]
@@ -55,7 +56,9 @@ def feats(bd,cur,nxt,e):
         out[c]=[cur*same,nxt*sn,emp,diff,k==2,k==1,(e-2)*pot/9,gNall-gNa,minp,lost*kk,same,sn,o==1,o==2,o==3,o==4,o==5,cur*emp,cur*(k==2),cur*(k==1),nb_cur*emp,e*emp,e*(k==2),e*(k==1),ncl,lib,csz,cur*lib,cur*ncl]
     return out
 dec=[]
-for l in open('../10-disagreement-catalogue/results/disagree_out.txt'):
+import sys
+OUT=sys.argv[1]; LOGS=sys.argv[2:]
+for l in (ln for fn in LOGS for ln in open(fn)):
     p=l.split()
     if p[0]=='A': g,mv,e,cur,nxt,cell,bs=int(p[1]),int(p[2]),int(p[3]),int(p[4]),int(p[5]),int(p[6]),p[7]; m0=m1=cell; est=0.0; D=0
     elif p[0]=='D': g,mv,e,cur,nxt,m0,m1,est,bs=int(p[1]),int(p[2]),int(p[3]),int(p[4]),int(p[5]),int(p[6]),int(p[7]),float(p[8]),p[11]; D=1
@@ -108,11 +111,11 @@ for name,(lo,hi) in STG.items():
     print("  value-weighted weights (per 1 sd of feature):",', '.join(f"{n}={v:+.2f}" for n,v in zip(FN,th)))
 
 import json
-with open('newrule_weights.txt','w') as f:
+with open(OUT,'w') as f:
     for name,(lo,hi) in STG.items():
         th,mu,sd=res[(name,'value-weighted (1+2*max(est,0) on disagreements)')]
         f.write(f"{lo} {hi} "+" ".join(f"{x:.9g}" for x in th)+" "+" ".join(f"{x:.9g}" for x in mu)+" "+" ".join(f"{x:.9g}" for x in sd)+"\n")
-with open('newrule_testpos.txt','w') as f:
+with open(OUT.replace('.txt','.testpos'),'w') as f:
     n=0
     for name,(lo,hi) in STG.items():
         th,mu,sd=res[(name,'value-weighted (1+2*max(est,0) on disagreements)')]

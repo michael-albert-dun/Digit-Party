@@ -1,6 +1,6 @@
 # Digit Party research project
 
-Exploration of the daily puzzle at https://digit.party (5×5 grid, 25 random digits 1–9, see only the current and next digit, equal neighbours score the digit's value). Goal: understand how good honest online play can be ("God's percentage") and build a strong advisor. See `CLAUDE.md` for the rules, terminology, results so far and working conventions.
+Exploration of the daily puzzle at https://digit.party (5×5 grid, 25 random digits 1–9, see only the current and next digit, equal neighbours score the digit's value). Goal: understand how good honest online play can be ("God's percentage") and build a strong advisor. See `Findings.md` for a plain-language summary of what we know, and `CLAUDE.md` for the rules, terminology, results so far and working conventions.
 
 ## Layout
 | Folder | What |
@@ -25,6 +25,10 @@ Exploration of the daily puzzle at https://digit.party (5×5 grid, 25 random dig
 | 07 | `07-first-divergence` | first move where rules and advisor differ | done |
 | 08 | `08-trajectory-disagreements` | advisor-vs-rules value at each decision | done |
 | 09 | `09-exact-small-board` | exact solve of 3×3/4×4 boards | 3×3 and 4×4 (digits 1–3) done |
+| 10 | `10-disagreement-catalogue` | log every advisor-vs-rules disagreement with its board (plus agreements as controls) | run (1000 games, 7094 disagreements) |
+| 11 | `11-better-rule` | fit a middle-game rule to the advisor's choices, play it against the old rules | fitted; +0.46 pts/game vs old rules; not yet in the advisor |
+| 12 | `12-advisor-with-fitted-rule` | full advisor using the fitted rule for rollouts, paired with the old advisor on the same game ids | run (2000 games): advisor +0.44 +- 0.20 pts/game with the fitted rule |
+| 13 | `13-close-the-loop` | overnight job: loop cycles (new advisor teaches a new rule) then a big paired three-way advisor test | set up; not yet run |
 
 ## Running something
 ```

@@ -1,6 +1,6 @@
 # Findings so far
 
-Status: 18 December 2026. This is a plain-language summary; the details and the code are in `experiments/`, and the working notes are in `CLAUDE.md`.
+Status: 18 December 2026 (evening). This is a plain-language summary; the details and the code are in `experiments/`, and the working notes are in `CLAUDE.md`.
 
 Each finding is tagged by how firmly we know it:
 
@@ -20,7 +20,8 @@ In about 1 game in 20 the naive optimum can't actually be reached by any arrange
 
 - Simple hand-written rules score about **90.5%** of the naive optimum. **[Measured]**
 - The full advisor (it tries out each move by playing many random futures forward, and plays the last few moves exactly) scores about **92.5%**, give or take 0.1, over 3,300 games. **[Measured]**
-- The advisor beats the rules by about 3 points a game on average, but any single game can swing by 50 points either way. Luck of the deal dominates. **[Measured]**
+- A rule fitted to the advisor's choices (next section) improves the advisor itself a little: on the same 2,000 games it scores about **92.7%** instead of 92.4%, i.e. +0.44 points a game with an error of about 0.2. Probably real, not certain. **[Measured]** The advisor in the GUI now uses it.
+- The advisor beats the old rules by about 3 points a game on average, but any single game can swing by 50 points either way. Luck of the deal dominates. **[Measured]**
 - Percentages quoted before 17 December in older notes are about 0.3 points too high, because of an inexact table we have since fixed. **[Measured]**
 
 ## Where the advisor's advantage comes from
@@ -30,6 +31,16 @@ In about 1 game in 20 the naive optimum can't actually be reached by any arrange
 - The advisor and the rules usually agree in the opening. One systematic difference is a particular move 4 (after three corners are taken), where the advisor does better. Patching the rules for it might gain 0.1 to 0.2 points a game. **[Estimate]**
 - Games with one very common digit seem to go worse for the advisor, but this is mostly a trap in the data: games where a digit later turns out common are the ones where the rest of the game went a certain way. It is not evidence about how the advisor plays. **[Argued, with a check]**
 - Properties of the deal (how many distinct digits, when high digits arrive, and so on) explain only about 2% of how well either player does. **[Measured]**
+
+## A better rule, learned from the advisor
+
+We logged what the full advisor would play on 1,000 games and compared it with the hand-written rules. Most of the advisor's gain over the rules comes from choosing among cells that score the same right now, often keeping more open space early, and occasionally giving up a few points now for a better position later. **[Measured]**
+
+We then fitted a new cell-scoring rule for the middle of the game (8 to 18 empty cells) to imitate the advisor, and improved it twice by letting it play and asking the advisor what it would have done on those boards. **[Measured]**
+
+- Played against the old rules on 500,000 fresh games, the new rule gains about **0.66 points a game** (about 0.45% of the naive optimum) and stopped improving after the second round. That is roughly a fifth of the advisor's own edge over the rules. **[Measured]**
+- It did not help in the opening (first 6 or 7 moves): nothing simple predicted the advisor's choices there. **[Measured]**
+- Put inside the advisor as the way it plays out its simulated futures, it gave about +0.44 points a game (error about 0.2). **[Measured, modest evidence]** The first 700 games had looked better (+0.74); that was partly luck.
 
 ## The price of not knowing the future
 
@@ -45,7 +56,7 @@ Compare a perfect player who sees only the current and next digit with someone w
 
 Our reasoning: whatever God does in the first 11 moves, a player who knew the future could do at least as well from the same position. So God can never do better than the full-foresight total minus the price of unknown order at that point.
 
-That puts God's percentage somewhere between the advisor's 92.5% and about **94%**. Our best guess is **92.8% to 93.3%**. **[Argued]**
+That puts God's percentage somewhere between the best strategy we have (the advisor, about 92.5% to 92.8%) and about **94%**. Our best guess is **93.0% to 93.5%**. **[Argued]**
 
 What this rests on, roughly from most to least worrying:
 
@@ -62,4 +73,6 @@ On 3×3 and 4×4 boards with only digits 1 to 3, solved exactly, the best online
 
 - Is the 90% rollout-capture assumption right at 10 to 14 empties? (A stronger search would tell us.)
 - How much of the advisor-to-ceiling gap is real? We have no measurement at 15 to 24 empties.
-- Can the rules be patched cheaply to recover some of the advisor's gain? (The move-4 case is one candidate.)
+- Does repeating the loop (the improved advisor teaching a better rule) keep paying, or has it flattened?
+- The opening book was computed with the old rollout rule and has not been recomputed.
+- Can the opening be improved by a different kind of rule? Nothing we tried predicted the advisor's early choices.

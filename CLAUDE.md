@@ -44,3 +44,12 @@ Michael's exploration of the single-player puzzle Digit Party: heuristics, a sea
 - Prefers plain prose with a table where it helps; wants the honest take (he spotted that the lookahead table was not an upper bound for honest play, and that the naive optimum table was wrong).
 - State what is measured versus guessed; do not call a lower-bound policy estimate an upper bound.
 - He checks progress mid-run; give commands that are safe while a run is going.
+
+
+## Update 18 Dec 2026 (evening): fitted rule and new advisor
+- Experiment 10 (catalogue of advisor-vs-rules disagreements, 1000 games, boards logged): total advisor-over-rules value 3.04 pts/game; most useful disagreements have equal immediate score (choice among equal cells); early advisor prefers more open space; late-game sacrifices (~4 pts now) carry the biggest single gains.
+- Experiment 11 (`11-better-rule`): linear cell-scoring rule (29 features) for 8-18 empties, fitted to advisor choices, DAgger rounds. Rules-vs-rules gain over old rules (500k paired games): round 0 +0.458, round 1 +0.649, round 2 +0.657 (converged). Weights in `weights/round2.txt`. Opening (19-25 empties) not learnable with these features.
+- Experiment 12 (`12-advisor-with-fitted-rule`): same advisor with the fitted rule as rollout continuation, 2000 paired games (ids 2000-3999): +0.44 +- 0.20 pts/game, +0.30 pp of naive (92.42% -> 92.72%). Interim 719 games had shown +0.74.
+- God's percentage: lower bound now the advisor (~92.7-92.8%), ceiling ~94.0%, best guess 93.0-93.5%.
+- GUI (`advisor-gui/Digit-Party-Advisor.html`) now uses the fitted rule in its rollouts (`fitMove` in `engine.js`, weights from round2, checked against Python on 300 positions). It is ~1.3-2x slower per future at 12-18 empties. The opening book still comes from the old rule. Pre-change versions kept as `*_prefit.*`.
+- Open: repeat the loop with the new advisor as teacher; recompute the opening book with the new rule; more games for experiment 12 (resumable: `run_adv4.sh 6 4000 round2`).
