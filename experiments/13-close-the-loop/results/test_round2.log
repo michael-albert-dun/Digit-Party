@@ -1,0 +1,5 @@
+compiling newrule.cpp ...
+300 positions, 0 differ from Python (0 of those are near-ties, margin<1e-4)
+      50 chunks on 6 workers
+500000 paired games: old rules 132.497, fitted rule 133.154, difference +0.657 +- 0.014 points per game (about 0.45% of the naive optimum)
+new better in 211948, worse in 180124, tied in 107928 games

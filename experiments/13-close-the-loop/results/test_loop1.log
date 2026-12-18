@@ -1,0 +1,4 @@
+300 positions, 0 differ from Python (0 of those are near-ties, margin<1e-4)
+      50 chunks on 6 workers
+500000 paired games: old rules 132.497, fitted rule 133.248, difference +0.751 +- 0.013 points per game (about 0.51% of the naive optimum)
+new better in 195730, worse in 159168, tied in 145102 games

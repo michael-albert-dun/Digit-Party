@@ -1,0 +1,12 @@
+139000 decisions with >=8 empties
+
+=== stage B (e 13-18): train 57600 test 14400 decisions; old rule agrees with advisor on test: 62.8% (all D rows are true disagreements by construction)
+  imitation (all weights 1): agrees with advisor on test 63.2%   (fixes 9% of the old rule's disagreements; keeps 95% of its agreements)  known gain on test 0.12 pts/game (of 1.02 available), unknown-outcome decisions 679
+  value-weighted (1+2*max(est,0) on disagreements): agrees with advisor on test 63.2%   (fixes 8% of the old rule's disagreements; keeps 96% of its agreements)  known gain on test 0.10 pts/game (of 1.02 available), unknown-outcome decisions 569
+  value-weighted weights (per 1 sd of feature): gain_cur=+2.06, gain_nxt=+0.02, empty_nb=-0.03, diff_nb=-0.50, corner=+0.06, edge=+0.06, pot*(e-2)/9=-1.14, nextLoss=-0.89, minPotAfter=-0.01, lostOther*k=+0.27, same_cnt=+1.03, nxt_cnt=-0.24, orb1=-0.33, orb2=+0.53, orb3=-0.61, orb4=+0.27, orb5=+0.52, cur*emp=-0.17, cur*corner=-0.12, cur*edge=-0.17, ncur_board*emp=-0.25, e*emp=-0.43, e*corner=+0.09, e*edge=+0.13, clusters=+0.67, liberties=-0.85, cluster_size=-0.32, cur*liberties=+0.96, cur*clusters=+0.64
+
+=== stage C (e 8-12): train 48000 test 12000 decisions; old rule agrees with advisor on test: 73.1% (all D rows are true disagreements by construction)
+  imitation (all weights 1): agrees with advisor on test 73.1%   (fixes 5% of the old rule's disagreements; keeps 98% of its agreements)  known gain on test 0.07 pts/game (of 0.91 available), unknown-outcome decisions 268
+  value-weighted (1+2*max(est,0) on disagreements): agrees with advisor on test 73.0%   (fixes 5% of the old rule's disagreements; keeps 98% of its agreements)  known gain on test 0.06 pts/game (of 0.91 available), unknown-outcome decisions 246
+  value-weighted weights (per 1 sd of feature): gain_cur=+2.12, gain_nxt=-0.08, empty_nb=+0.13, diff_nb=-0.70, corner=+0.01, edge=+0.19, pot*(e-2)/9=-0.68, nextLoss=-0.75, minPotAfter=-0.06, lostOther*k=-0.23, same_cnt=+0.80, nxt_cnt=-0.36, orb1=-0.01, orb2=+0.33, orb3=-0.38, orb4=+0.10, orb5=+0.22, cur*emp=+0.01, cur*corner=-0.07, cur*edge=-0.19, ncur_board*emp=-0.21, e*emp=-0.68, e*corner=+0.04, e*edge=-0.41, clusters=+0.23, liberties=-0.35, cluster_size=-0.30, cur*liberties=+0.52, cur*clusters=+0.76
+nfeat 29
