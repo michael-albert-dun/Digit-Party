@@ -1,7 +1,10 @@
 // ---- Digit Party advisor: page glue (reads the board from digit.party, shows the advisor's pick; never clicks anything) ----
 (function () {
   const MAX_MS = 12000;          // per-move time cap of the search (it usually stops much sooner)
-  let enabled = true, token = 0, lastKey = '', timer = null;
+  let enabled = true, token = 0, lastKey = '', timer = null, worker = null;
+  // the engine runs in a background worker (WORKER_SRC is added by build_userscript.py), so the page never freezes during the long exact endgame calculation
+  const workerURL = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+  function stopWorker() { if (worker) { worker.terminate(); worker = null; } }
 
   const css = document.createElement('style');
   css.textContent =
@@ -52,7 +55,7 @@
       if (j > 0 && d > -0.35) st.els[c].setAttribute('data-dpa', 'alt');
       lines.push((j === 0 ? 'Play ' : 'or ') + rc(c) + (j ? '  (' + d.toFixed(2) + ')' : ''));
     }
-    let status = p.book ? 'opening book' : p.exact ? 'exact' : p.done ? 'search done, ' + p.n + ' futures' : 'thinking... ' + p.n + ' futures';
+    let status = p.book ? 'opening book' : p.exact ? 'exact' : p.done ? 'search done, ' + p.n + ' futures' : e === 7 ? 'estimate (' + p.n + ' futures); exact answer in about 30 s' : 'thinking... ' + p.n + ' futures';
     panel.textContent = 'Advisor: digit ' + st.cur + (st.nxt ? ', next ' + st.nxt : '') + '\n' + lines.join('\n') + '\n[' + status + ']';
   }
 
@@ -62,14 +65,16 @@
     const st = readState();
     if (!st) { return; }
     const e = st.board.filter((x) => !x).length;
-    if (e === 0 || !st.cur) { clearMarks(); panel.textContent = 'Advisor: game over'; lastKey = ''; return; }
+    if (e === 0 || !st.cur) { stopWorker(); clearMarks(); panel.textContent = 'Advisor: game over'; lastKey = ''; return; }
     if (e > 1 && !st.nxt) return;                  // next digit not on the page yet
     const key = st.board.join('') + '|' + st.cur + '|' + (e === 1 ? 0 : st.nxt);
     if (key === lastKey) return;
     lastKey = key; const my = ++token; clearMarks(); panel.textContent = 'Advisor: thinking...';
-    try {
-      await solve(st.board, st.cur, e === 1 ? 0 : st.nxt, (p) => { if (my === token && p && p.Q) show(st, p, e); }, () => my !== token, { maxMs: MAX_MS });
-    } catch (err) { panel.textContent = 'Advisor error: ' + err; }
+    stopWorker();
+    worker = new Worker(workerURL);
+    worker.onmessage = (ev) => { const p = ev.data; if (my === token && p && p.Q) show(st, p, e); };
+    worker.onerror = (err) => { if (my === token) panel.textContent = 'Advisor error: ' + (err.message || err); };
+    worker.postMessage({ board: st.board, cur: st.cur, nxt: e === 1 ? 0 : st.nxt, opts: { maxMs: MAX_MS } });
   }
 
   function schedule() { if (timer) clearTimeout(timer); timer = setTimeout(run, 150); }
@@ -79,7 +84,7 @@
     if (ev.key !== 'a' && ev.key !== 'A') return;
     if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
-    enabled = !enabled; token++;
+    enabled = !enabled; token++; stopWorker();
     if (enabled) { lastKey = ''; panel.style.display = ''; schedule(); } else { clearMarks(); panel.style.display = 'none'; }
   });
   schedule();

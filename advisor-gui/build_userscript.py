@@ -22,5 +22,8 @@ header = '''// ==UserScript==
 // @grant        none
 // ==/UserScript==
 '''
-open(out, 'w').write(header + '(function () {\n"use strict";\n' + engine + '\n' + glue + '\n})();\n')
+import json
+handler = '\nself.onmessage = async function (ev) { const m = ev.data; await solve(m.board, m.cur, m.nxt, (p) => self.postMessage(p), () => false, m.opts); };\n'
+worker_src = engine + handler
+open(out, 'w').write(header + '(function () {\n"use strict";\nconst WORKER_SRC = ' + json.dumps(worker_src) + ';\n' + glue + '\n})();\n')
 print('wrote', out, os.path.getsize(out), 'bytes', '(no opening book)' if book == 'none' else '(with opening book)')
