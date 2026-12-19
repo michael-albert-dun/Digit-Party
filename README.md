@@ -32,6 +32,7 @@ Exploration of the daily puzzle at https://digit.party (5×5 grid, 25 random dig
 | 14 | `14-large-budget` | whole-game paired test: advisor with 10x search budget vs standard, plus log of every disagreement | run: 10x budget gives no gain (+0.007 +- 0.32 over 557 games) |
 | 15 | `15-nested-continuation` | for ~300 positions at 10-14 empties: does a stronger (search-based) rollout continuation change the choice, and by how much? | done: small gain (~+0.05 pts/game at 10-14 empties), first pass was noise |
 | 16 | `16-exact-regret` | exact regret of advisor / fitted rule / old rules at 8-9 empties: few big mistakes or many small? | done: advisor regret 0.016/move at 8 empties; 9 empties infeasible on 8 GB |
+| 17 | `17-new-opening-book` | opening book (first two moves) recomputed with the fitted rule as continuation | done: first move unchanged for 81/81, second move differs in 28% (near-ties); embedded in the GUI and userscript |
 
 ## Running something
 ```
