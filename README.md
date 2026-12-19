@@ -29,6 +29,9 @@ Exploration of the daily puzzle at https://digit.party (5×5 grid, 25 random dig
 | 11 | `11-better-rule` | fit a middle-game rule to the advisor's choices, play it against the old rules | fitted; +0.46 pts/game vs old rules; not yet in the advisor |
 | 12 | `12-advisor-with-fitted-rule` | full advisor using the fitted rule for rollouts, paired with the old advisor on the same game ids | run (2000 games): advisor +0.44 +- 0.20 pts/game with the fitted rule |
 | 13 | `13-close-the-loop` | overnight job: loop cycles (new advisor teaches a new rule) then a big paired three-way advisor test | run overnight: loop converged (+0.76 rules-vs-rules), no further advisor gain |
+| 14 | `14-large-budget` | whole-game paired test: advisor with 10x search budget vs standard, plus log of every disagreement | run: 10x budget gives no gain (+0.007 +- 0.32 over 557 games) |
+| 15 | `15-nested-continuation` | for ~300 positions at 10-14 empties: does a stronger (search-based) rollout continuation change the choice, and by how much? | done: small gain (~+0.05 pts/game at 10-14 empties), first pass was noise |
+| 16 | `16-exact-regret` | exact regret of advisor / fitted rule / old rules at 8-9 empties: few big mistakes or many small? | done: advisor regret 0.016/move at 8 empties; 9 empties infeasible on 8 GB |
 
 ## Running something
 ```

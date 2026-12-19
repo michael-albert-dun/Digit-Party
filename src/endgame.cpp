@@ -9,6 +9,9 @@ static void canon(int8_t* b) {
   for (int c = 0; c < 25; c++) if (b[c] && !adj[c]) b[c] = 10;
 }
 static unordered_map<uint64_t, double> memo;
+#ifndef MEMO_MINE
+#define MEMO_MINE 0   // do not cache positions with fewer than this many empties (saves memory; they are cheap to recompute)
+#endif
 static uint64_t hkey(const int8_t* b, int cur, int nxt) {
   uint64_t h = 1469598103934665603ULL;
   for (int c = 0; c < 25; c++) { h ^= (uint64_t)(b[c] + 1); h *= 1099511628211ULL; }
@@ -20,7 +23,7 @@ static int emptyCount(const int8_t* b) { int e = 0; for (int c = 0; c < 25; c++)
 double Vopt(const int8_t* b, int cur, int nxt, double* Q = nullptr) {
   int e = emptyCount(b);
   uint64_t key = 0;
-  if (!Q) { key = hkey(b, cur, nxt); auto it = memo.find(key); if (it != memo.end()) return it->second; }
+  if (!Q && e >= MEMO_MINE) { key = hkey(b, cur, nxt); auto it = memo.find(key); if (it != memo.end()) return it->second; }
   double best = -1e18;
   if (Q) for (int c = 0; c < 25; c++) Q[c] = -1e9;
   for (int c = 0; c < 25; c++) if (!b[c]) {
@@ -33,7 +36,7 @@ double Vopt(const int8_t* b, int cur, int nxt, double* Q = nullptr) {
     if (Q) Q[c] = v;
     best = max(best, v);
   }
-  if (!Q) memo[key] = best;
+  if (!Q && e >= MEMO_MINE) memo[key] = best;
   return best;
 }
 

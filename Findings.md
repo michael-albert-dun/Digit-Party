@@ -1,6 +1,6 @@
 # Findings so far
 
-Status: 18 December 2026 (evening). This is a plain-language summary; the details and the code are in `experiments/`, and the working notes are in `CLAUDE.md`.
+Status: 20 December 2026. This is a plain-language summary; the details and the code are in `experiments/`, and the working notes are in `CLAUDE.md`.
 
 Each finding is tagged by how firmly we know it:
 
@@ -43,6 +43,16 @@ We then fitted a new cell-scoring rule for the middle of the game (8 to 18 empty
 - Put inside the advisor as the way it plays out its simulated futures, it gave about +0.37 points a game (error about 0.15; 3,400 paired games). **[Measured, modest evidence]** Earlier looks at fewer games read higher (+0.74, then +0.44); that was partly luck.
 - We then repeated the whole loop four more times (the improved advisor labelling fresh games, a new rule fitted, and so on). The rule alone improved a little more, to about +0.76 points a game over the old rules, and then stopped. But putting those rules inside the advisor made no measurable difference (-0.06, error 0.14). So this way of improving the advisor has probably hit its plateau. **[Measured]** That is a limit of this method, not evidence about how good perfect play can be.
 
+## Does more search, or a better continuation, help the advisor?
+
+Three further checks (experiments 14, 15 and 16), each aimed at whether the advisor still leaves points on the table.
+
+- **Ten times the search budget does nothing detectable.** With up to 200,000 simulated futures per move instead of 20,000, over 557 paired games, the score changed by +0.007 points a game (error 0.32). The two searches chose a different cell on 8.5% of moves, but most of those were near-ties (mostly with 19 to 25 empties), and even the bigger search's own optimistic estimates add up to only about 0.08 points a game. We can rule out a gain much above 0.6 points a game from sampling alone. **[Measured]** So the advisor's choices are already stable with respect to the budget; the limit is not sampling noise.
+- **A stronger way of playing out the futures helps a little, at 10 to 14 empties.** We replaced the fixed rule in the simulations by a small search at every later move (about a thousand times more expensive), on 300 positions. A first pass with a modest choosing sample came out negative (-0.03 points a move), which is what noise in a choice between near-ties would produce. Re-running the 55 positions where it had switched, with ten times the choosing sample, gave +0.16 points per switch (about 3 times its error), with 35% of those positions still switching. **[Measured, modest evidence]** Spread over all positions that is about +0.01 points a move, so perhaps +0.05 points a game from this band. That is probably an underestimate, because switches missed by the first noisy pass are not counted. **[Estimate]** It is far too expensive to use in practice.
+- **At 8 empties the advisor is very close to exact.** On 400 positions from advisor games we computed the exact best move. The advisor loses on average 0.016 points a move (error 0.004); it picks a suboptimal cell in 8% of positions, and loses more than half a point in just 2 of 400. The fitted rule on its own loses 0.14 a move and the old rules 0.15, so the search removes about 88% of the rule's regret, which agrees with our earlier 88 to 91%. **[Measured]** The advisor's worst single regret was 1.06 points. There is no sign of a pool of big mistakes at this stage. We could not do 9 empties: the exact solver needs more memory than the machine has.
+
+What this adds up to: the advisor is already close to what rollouts of this kind can give, and where we can check (8 empties) it is nearly exact. We have no direct check at 15 to 24 empties. If the loss were about 0.02 to 0.1 points a move across the 17 moves that use search, that would be 0.3 to 1.7 points a game, roughly 0.2 to 1.2 percentage points. That is a guess, but it is consistent with the 93 to 94% bracket below and does not change it. **[Argued]**
+
 ## The price of not knowing the future
 
 Compare a perfect player who sees only the current and next digit with someone who knows the whole future. Call the difference the **price of unknown order**.
@@ -72,8 +82,9 @@ On 3×3 and 4×4 boards with only digits 1 to 3, solved exactly, the best online
 
 ## Still open
 
-- Is the 90% rollout-capture assumption right at 10 to 14 empties? (A stronger search would tell us.)
+- Is the 90% rollout-capture assumption right at 10 to 14 empties? (The stronger-continuation check above is a partial answer: small gains, consistent with it, but not a proof.)
 - How much of the advisor-to-ceiling gap is real? We have no measurement at 15 to 24 empties.
-- A stronger continuation (for example a short search instead of a fixed rule) inside the advisor's simulations might lift the plateau; we have not tried it.
+- A cheap approximation of the stronger continuation might capture some of the +0.05 points a game seen at 10 to 14 empties; nothing built yet. The same check at 15 to 24 empties has not been done.
+- A faster advisor looks possible: since ten times the search gains nothing, stopping early on near-ties should cost almost no strength.
 - The opening book was computed with the old rollout rule and has not been recomputed.
 - Can the opening be improved by a different kind of rule? Nothing we tried predicted the advisor's early choices.
