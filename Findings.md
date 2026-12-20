@@ -18,9 +18,9 @@ In about 1 game in 20 the naive optimum can't actually be reached by any arrange
 
 ## How well do we play?
 
-- Simple hand-written rules score about **90.5%** of the naive optimum. **[Measured]**
+- Simple hand-written rules score about **90.4 to 90.5%** of the naive optimum. **[Measured]**
 - The full advisor (it tries out each move by playing many random futures forward, and plays the last few moves exactly) scores about **92.5%**, give or take 0.1, over 3,300 games. **[Measured]**
-- A rule fitted to the advisor's choices (next section) improves the advisor itself a little: on 3,400 paired games it scores about **92.7%** instead of 92.5%, i.e. about +0.37 points a game with an error of about 0.15 (+0.2 percentage points). Probably real, but small. **[Measured]** The advisor in the GUI now uses it.
+- A rule fitted to the advisor's choices (next section) improves the advisor itself a little: on 3,400 paired games it scored about +0.37 points a game better (error about 0.15). A fresh check on 5,000 games never used before gave a smaller +0.21 points (error 0.12): 92.68% against 92.54% for the old advisor. Pooled over 8,400 games the gain is about **+0.27 points a game, or +0.17 percentage points (error about 0.07)**, so the current advisor sits at roughly **92.7%** against 92.5%. Probably real, but small. **[Measured]** The advisor in the GUI now uses it.
 - The advisor beats the old rules by about 3 points a game on average, but any single game can swing by 50 points either way. Luck of the deal dominates. **[Measured]**
 - Percentages quoted before 17 December in older notes are about 0.3 points too high, because of an inexact table we have since fixed. **[Measured]**
 
@@ -88,3 +88,7 @@ On 3×3 and 4×4 boards with only digits 1 to 3, solved exactly, the best online
 - A faster advisor looks possible: since ten times the search gains nothing, stopping early on near-ties should cost almost no strength.
 - The opening book was computed with the old rollout rule and has not been recomputed.
 - Can the opening be improved by a different kind of rule? Nothing we tried predicted the advisor's early choices.
+
+## Browser advisor, whole games
+
+The JavaScript engine behind the GUI and the digit.party userscript (with the new opening book, a 12 second cap per move and exact endgames) played 60 whole games: 92.85% on average, within noise of the C++ advisor on the same games (-0.97 points, error 1.03). That only rules out a gross problem. **[Measured, low power]**
