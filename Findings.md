@@ -1,6 +1,6 @@
 # Findings so far
 
-Status: 20 December 2026. This is a plain-language summary; the details and the code are in `experiments/`, and the working notes are in `CLAUDE.md`.
+Status: 22 December 2026. This is a plain-language summary; the details and the code are in `experiments/`, and the working notes are in `CLAUDE.md`.
 
 Each finding is tagged by how firmly we know it:
 
@@ -15,6 +15,8 @@ A game's score is compared with the **naive optimum**: the best score you could 
 In about 1 game in 20 the naive optimum can't actually be reached by any arrangement (a published result; the average shortfall is about 2.5 points in those games). Averaged over all games that is roughly 0.1 points, so we ignore it. **[Measured elsewhere, effect on us estimated]**
 
 "Percentage" below always means the average of each game's own percentage.
+
+All our experiments use digits that are independent and uniform on 1 to 9. The real site's boards are not quite that; see "The site's real boards" at the end. **[Measured]**
 
 ## How well do we play?
 
@@ -86,9 +88,20 @@ On 3×3 and 4×4 boards with only digits 1 to 3, solved exactly, the best online
 - How much of the advisor-to-ceiling gap is real? We have no measurement at 15 to 24 empties.
 - A cheap approximation of the stronger continuation might capture some of the +0.05 points a game seen at 10 to 14 empties; nothing built yet. The same check at 15 to 24 empties has not been done.
 - A faster advisor looks possible: since ten times the search gains nothing, stopping early on near-ties should cost almost no strength.
-- The opening book was computed with the old rollout rule and has not been recomputed.
+- The opening book has been recomputed with the fitted rule (experiment 17: the best first move is unchanged for all 81 digit pairs, the second move differs in about 28% of positions, mostly near-ties). It is not tuned to the site's real boards.
 - Can the opening be improved by a different kind of rule? Nothing we tried predicted the advisor's early choices.
 
 ## Browser advisor, whole games
 
 The JavaScript engine behind the GUI and the digit.party userscript (with the new opening book, a 12 second cap per move and exact endgames) played 60 whole games: 92.85% on average, within noise of the C++ advisor on the same games (-0.97 points, error 1.03). That only rules out a gross problem. **[Measured, low power]**
+
+## The site's real boards
+
+Reading digit.party's own code (21 December 2026) showed its boards are not independent uniform digits. The generator first draws a hidden digit, then 25 digits, and throws the whole board away and redraws if that hidden digit appears more than once, or if the board's true maximum score is below 99. So one digit is always scarce (0 or 1 copies, instead of the usual 2.8), the other eight are slightly commoner, and the average maximum is higher (about 153 in random mode, against 146 for uniform boards). **[Measured]** In daily puzzles the seed is the day number, and for the day numbers in use so far (up to at least 1357) the hidden digit is always 1, so daily boards contain at most one 1 and average about 165. In random mode the hidden digit is effectively uniform over 1 to 9 and cannot be seen directly. **[Measured]** (We ported the generator and checked it against the page's own code: identical boards on 3,000 daily seeds and 50 random hashes. The separate copy of the project is in `../dp-real`; nothing here was changed.)
+
+What it does to us:
+
+- The current advisor, which still assumes uniform digits, scores about **92.6% of the site's own maximum on real boards**: 92.55% on 439 daily boards and 92.76% on 762 random boards, against about 92.7% on uniform boards. The comparison of old and current advisor is not separable at those sizes (+0.17 +- 0.29 and +0.03 +- 0.21 percentage points), consistent with the +0.17 measured on 8,400 uniform games. **[Measured]** The advisor is not sensitive to the board distribution.
+- An advisor that models the real distribution (hidden digit inferred from the digits seen, random mode) chose better moves in a position-level test of 1,000 positions at 9 to 21 empties: +0.010 +- 0.003 points per move over a same-budget uniform-model control, roughly +0.15 +- 0.05 points a game (about +0.1 percentage points) over the 8 to 22 empties range; every empties group was positive. **[Estimate]** It does not cover the exact endgame, the opening, or a rule refitted on real boards, and a whole-game test cannot confirm an effect this small. We stopped there and did not put it into the GUI or the userscript.
+- The site shows your score against its own maximum, which equals our naive optimum on about 95% of boards and is slightly lower on the rest, so the site's percentage is about 0.05 higher than ours on average. **[Measured]**
+
