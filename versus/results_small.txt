@@ -1,0 +1,29 @@
+First-mover expected margin on an empty board under optimal play by both (vs root R C D; brute.py agrees to 12 digits
+where run). Odd cell counts favour the first mover (who places last), even counts the second.
+2x2 D=2  -1.500000000000
+2x3 D=2  -2.031250000000   (brute.py agrees)
+2x3 D=3  -1.710562414266   (brute.py agrees)
+2x4 D=2  -2.253906250000   (brute.py agrees)
+2x4 D=3  -1.781130925164
+3x3 D=2  +0.632812500000   (brute.py agrees)
+3x3 D=3  +0.609053497942   (brute.py agrees)
+3x4 D=2  -1.193603515625
+3x5 D=2  +0.526367187500   (12 s, 4.3M states)
+4x4 D=2  -1.236129760742   (25 s, 6.2M states)
+Not finished in 40 s in the sandbox: 3x3 D=9, 4x4 D=3.
+
+5x5 D=9 endgames reached by both seats playing greedy (vs endgame 5 5 9 E 5, five positions each, sandbox):
+E=5 mean V* +10.3 (0.01 s)   E=6 -2.3 (0.09 s, max 85k states)   E=7 +9.0 (1.6 s mean, 5.8 s max, 1.65M states)
+E=8: more than 100 s for five positions in the sandbox; to be run on the Mac.
+
+Arena, 5x5 D=9, 300 digit sequences each played twice with seats swapped (sandbox; policies: greedy = max immediate
+gain with the solo heuristic as tie-break; solo = the tuned solo rules ignoring the opponent; paranoid = gain minus the
+opponent's best immediate reply gain, their digit being known; exact = exact solve at <=6 empties, paranoid before):
+  greedy   beats random    by +34.89 +- 0.73   (55.4 vs 20.5)
+  solo     vs   greedy         -0.40 +- 0.12   (62.6 vs 63.0)
+  paranoid beats greedy    by  +8.06 +- 0.37   (60.1 vs 52.0)
+  paranoid beats solo      by  +8.62 +- 0.37   (60.5 vs 51.9)
+  exact(6) vs   paranoid       +0.24 +- 0.15   (200 sequences)
+Self-play first-mover advantage (same policy both seats): greedy -0.85 +- 1.59, solo -0.82 +- 1.61, paranoid
+-0.70 +- 1.23 points/game, i.e. nothing detectable at this strength despite the exact parity effect in the endgame.
+Total points: greedy/solo self-play about 125 per game combined, paranoid self-play about 97.
