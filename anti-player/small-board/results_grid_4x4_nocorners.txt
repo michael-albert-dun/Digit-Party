@@ -1,0 +1,20 @@
+4x4 board with the four corners removed (12 cells; GRID_HOLES=0,3,12,15), king adjacency, current+next digit visible.  Exact.
+D=4..6 with GRID_KEY=cols, D>=7 with the default key (cols needs D<=6); the state count stops growing at 1,450,877 from D=11 on.  About 10 s each in the sandbox.
+  D   fair (exact)   clairvoyant   fair/clairvoyant   states
+  4   0.022030       0.022030      1.000                37,799
+  5   0.156498       0.464572      0.337               445,616
+  6   0.319161       0.706377      0.452             1,066,439
+  7   0.457191       0.828542      0.552             1,373,494
+  8   0.565474       0.893442      0.633             1,441,449
+  9   0.648616       0.930214      0.697             1,450,199
+ 10   0.712546       0.952301      0.748             1,450,850
+ 11   0.762079       0.966238      0.789             1,450,876
+ 12   0.800662       0.975401      0.821             1,450,877
+ 13   0.831106       0.981636      0.847             1,450,877
+ 14   0.855465       0.986004      0.868             1,450,877
+ 16   0.891179       0.991441      0.899             1,450,877
+ 18   0.915497       0.994470      0.921             1,450,877
+ 20   0.932665       0.996267      0.936             1,450,877
+ 25   0.958401       0.998387      0.960             1,450,877
+ 30   0.971896       0.999193      0.973             1,450,877
+Checks: 3x3 with no holes unchanged (D=5: 0.196116 / 0.690278); 3x3 minus its corners (a 5-cell wheel) agrees with an independent brute force (test_holes_wheel.py): D=5 0.4608 / 0.7104, D=6 0.540123 / 0.787037.

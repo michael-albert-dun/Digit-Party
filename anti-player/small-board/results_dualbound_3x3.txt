@@ -1,0 +1,13 @@
+3x3 board, king adjacency, current+next digit visible.  Information-relaxation dual bound (Brown-Smith-Sun 2010), vhat = clairvoyant (hindsight) success probability,
+penalty z_t = vhat(x_{t+1}) - E[vhat(x_{t+1}) | x_t,a_t]; bound = E[max over placements of (r - sum z)], Monte Carlo over digit sequences (se = standard error of the estimate).
+Checks: vhat=0 reproduces the clairvoyant value; vhat=exact fair value gives V(x0) on every sample (zero variance).
+usage: dualbound.cpp N D mode first last outdir  (mode 2 = hindsight penalty); samples are resumable files outdir/i.txt
+  D   fair (exact)   dual bound   se       clairvoyant   share of gap closed
+  4   0.0676         0.1146       0.0007   0.4037        86%
+  5   0.1961         0.2742       0.0029   0.6903        84%    (1500 samples)
+  6   0.3371         0.4146       0.0016   0.8342        84%
+  7   0.4533         0.5288       0.0031   0.9062        83%    (1500 samples)
+  8   0.5429         0.6068       0.0014   0.9440        84%
+  9   0.6131         0.6700       0.0012   0.9649        84%
+ 10   0.6681         0.7199       0.0011   0.9771        83%
+ 11   0.7124         0.7562       0.0009   0.9845        83%

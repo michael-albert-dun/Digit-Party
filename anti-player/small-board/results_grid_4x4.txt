@@ -1,3 +1,10 @@
 4x4 board, 16 cells; largest set of mutually non-adjacent cells: 4
   D   online (fair) P(no pair)   clairvoyant P   gap    fair/clairvoyant   states   seconds
   4      0.014683              0.014683     0.0000     1.000             787440     5.3
+4x4 board, 16 cells (state key: empty cells + forbidden-digit columns); largest set of mutually non-adjacent cells: 4
+  D   online (fair) P(no pair)   clairvoyant P   gap    fair/clairvoyant   states   seconds
+  5      0.122676              0.181159     0.0585     0.677           29318100   920.2
+4x4 board, 16 cells (state key: empty cells + forbidden-digit columns); largest set of mutually non-adjacent cells: 4
+4x4 board, 16 cells (state key: empty cells + forbidden-digit columns); largest set of mutually non-adjacent cells: 4
+  D   online (fair) P(no pair)   clairvoyant P   gap    fair/clairvoyant   states   seconds
+  6      0.289540              0.392782     0.1032     0.737          100897971  6964.1
