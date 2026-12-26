@@ -53,6 +53,43 @@ static V val(int8_t* b, int obj) {   // value for the player about to be dealt a
     if (any) { W += p * bw; T += p * bt; } }   // no legal cell: the mover loses (contributes 0 to win and tie)
   if ((TCn[obj] + 1) * 4 < TAB[obj].size() * 3) { size_t p = h; while (TAB[obj][p].b != ~0ULL) p = (p + 1) & TMk[obj]; TAB[obj][p] = Ent{ka, kb, (float)W, (float)T}; TCn[obj]++; if ((TCn[obj] & 4194303) == 0) fprintf(stderr, "   obj %c: %zu million states stored\n", obj ? 'B' : 'A', TCn[obj] >> 20); }
   return V{W, T}; }
+
+// ---- evaluating given strategies: policy kinds 0 = uniformly random legal cell, 1 = equilibrium play (uniformly random among the equilibrium-optimal cells), 2 = best response to the opponent's strategy ----
+struct Pol { int kind, obj; }; static Pol POL[2];   // POL[0] = first player, POL[1] = second player
+static vector<Ent> TABE; static size_t TEM, TEC;
+static V ev(int8_t* b) {   // (P(win), P(tie)) for the player about to be dealt a digit, under POL
+  int em = 0, e = 0; for (int c = 0; c < NC; c++) if (!HOLE[c] && !b[c]) { em |= 1 << c; e++; }
+  int R = 0; for (int k = 1; k <= K; k++) R += rem_[k]; if (e == 0 || R == 0) return V{0, 1};
+  int cells = 0; for (int c = 0; c < NC; c++) if (!HOLE[c]) cells++; Pol pl = POL[(cells - e) & 1];
+  int col[12] = {0}; for (int c = 0; c < NC; c++) if (!HOLE[c] && !b[c]) for (int j = 0; j < NN[c]; j++) { int v = b[NB[c][j]]; if (v > 0) col[v] |= 1 << c; }
+  u128 best = ~(u128)0;
+  for (int s = 0; s < 8; s++) { auto mp = [&](int m) { int r = 0; for (int i = 0; i < NC; i++) if (m >> TR[s][i] & 1) r |= 1 << i; return r; };
+    uint32_t ent[12]; int n = 0; for (int k = 1; k <= K; k++) if (rem_[k] > 0) ent[n++] = ((uint32_t)rem_[k] << NC) | (uint32_t)mp(col[k]);
+    sort(ent, ent + n); u128 key = (u128)mp(em); int sh = NC; for (int i = 0; i < n; i++) { key |= (u128)ent[i] << sh; sh += NC + remBits; } if (key < best) best = key; }
+  u64 ka = (u64)best, kb = (u64)(best >> 64); size_t h = th(ka, kb, TEM);
+  for (size_t p = h;; p = (p + 1) & TEM) { if (TABE[p].b == ~0ULL) break; if (TABE[p].a == ka && TABE[p].b == kb) return V{TABE[p].w, TABE[p].t}; }
+  double W = 0, T = 0;
+  for (int k = 1; k <= K; k++) if (rem_[k] > 0) {
+    double p = (double)rem_[k] / R; int cs[16], nc = 0;
+    for (int c = 0; c < NC; c++) if (!HOLE[c] && !b[c]) { bool bad = false; for (int j = 0; j < NN[c]; j++) if (b[NB[c][j]] == k) bad = true; if (!bad) cs[nc++] = c; }
+    if (!nc) continue;   // stuck: loss
+    double cw[16], ct[16], ew[16], et[16];   // value after each cell under POL (mover's view), and the equilibrium value
+    for (int i = 0; i < nc; i++) { b[cs[i]] = k; rem_[k]--; V ch = ev(b); V eq = pl.kind == 1 ? val(b, pl.obj) : V{0, 0}; rem_[k]++; b[cs[i]] = 0;
+      cw[i] = 1 - ch.w - ch.t; ct[i] = ch.t; ew[i] = 1 - eq.w - eq.t; et[i] = eq.t; }
+    double aw = 0, at = 0;
+    if (pl.kind == 0) { for (int i = 0; i < nc; i++) { aw += cw[i]; at += ct[i]; } aw /= nc; at /= nc; }
+    else if (pl.kind == 2) { int bi = 0; for (int i = 1; i < nc; i++) if (better(pl.obj, cw[i], ct[i], 1 - cw[i] - ct[i], cw[bi], ct[bi], 1 - cw[bi] - ct[bi])) bi = i; aw = cw[bi]; at = ct[bi]; }
+    else { int bi = 0; for (int i = 1; i < nc; i++) if (better(pl.obj, ew[i], et[i], 1 - ew[i] - et[i], ew[bi], et[bi], 1 - ew[bi] - et[bi])) bi = i;
+      int m = 0; for (int i = 0; i < nc; i++) if (!better(pl.obj, ew[bi], et[bi], 1 - ew[bi] - et[bi], ew[i], et[i], 1 - ew[i] - et[i]) && !better(pl.obj, ew[i], et[i], 1 - ew[i] - et[i], ew[bi], et[bi], 1 - ew[bi] - et[bi])) { aw += cw[i]; at += ct[i]; m++; } aw /= m; at /= m; }
+    W += p * aw; T += p * at; }
+  if ((TEC + 1) * 4 < TABE.size() * 3) { size_t p = h; while (TABE[p].b != ~0ULL) p = (p + 1) & TEM; TABE[p] = Ent{ka, kb, (float)W, (float)T}; TEC++; }
+  return V{W, T}; }
+static void versus(int obj, int lg) {   // first player's outcome for combinations of strategies
+  struct Cfg { const char* name; Pol a, b; }; int o = obj;
+  Cfg cf[] = { {"equilibrium vs equilibrium", {1, o}, {1, o}}, {"equilibrium (1st) vs random (2nd)", {1, o}, {0, o}}, {"best response (1st) vs random (2nd)", {2, o}, {0, o}},
+               {"random (1st) vs random (2nd)", {0, o}, {0, o}}, {"random (1st) vs equilibrium (2nd)", {0, o}, {1, o}}, {"random (1st) vs best response (2nd)", {0, o}, {2, o}} };
+  for (auto& c : cf) { POL[0] = c.a; POL[1] = c.b; TABE.assign((size_t)1 << lg, Ent{0, ~0ULL, 0, 0}); TEM = ((size_t)1 << lg) - 1; TEC = 0; for (int k = 1; k <= K; k++) rem_[k] = pool[k]; int8_t b[16] = {0}; V r = ev(b);
+    printf("  VS obj=%c  %-40s first player: win %.6f  tie %.6f  loss %.6f   score %+.6f\n", obj ? 'B' : 'A', c.name, r.w, r.t, 1 - r.w - r.t, r.w - (1 - r.w - r.t)); } }
 int main(int argc, char** argv) {
   if (argc < 3) { fprintf(stderr, "usage: adv N pool [AB]\n"); return 1; }
   N = atoi(argv[1]); K = 0; { const char* q = argv[2]; while (*q) { pool[++K] = atoi(q); while (*q && *q != ',') q++; if (*q == ',') q++; } }
@@ -64,6 +101,7 @@ int main(int argc, char** argv) {
   for (char oc : objs) { int obj = oc == 'A' ? 0 : 1; TAB[obj].assign((size_t)1 << lg, Ent{0, ~0ULL, 0, 0}); TMk[obj] = ((size_t)1 << lg) - 1; TCn[obj] = 0;
     for (int k = 1; k <= K; k++) rem_[k] = pool[k]; int8_t b[16] = {0}; auto t0 = chrono::steady_clock::now(); V r = val(b, obj); double sec = chrono::duration<double>(chrono::steady_clock::now() - t0).count();
     printf("ROOT obj=%c  first player: win %.6f  tie %.6f  loss %.6f   score %+.6f   states %zu  %.1fs\n", oc, r.w, r.t, 1 - r.w - r.t, r.w - (1 - r.w - r.t), TCn[obj], sec); fflush(stdout);
+    if (getenv("ADV_VS")) versus(obj, lg);
     if (getenv("ADV_OPEN")) {   // opening analysis: for each colour size, each cell up to symmetry: the first player's outcome after that move
       int orb[16]; for (int c = 0; c < NC; c++) { orb[c] = c; for (int s = 0; s < 8; s++) orb[c] = min(orb[c], TR[s][c]); }
       for (int k = 1; k <= K; k++) { bool first = true; for (int j = 1; j < k; j++) if (pool[j] == pool[k]) first = false; if (!first) continue;

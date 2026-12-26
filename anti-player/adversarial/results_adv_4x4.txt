@@ -1,0 +1,8 @@
+4x4 board (16 cells), pool 3,3,3,3,2,2 (16 digits)
+ROOT obj=A  first player: win 0.517916  tie 0.065837  loss 0.416247   score +0.101668   states 24614632  849.6s
+  colour with 3 copies, first player's outcome by cell (win/tie/loss):  (0,0): 0.520/0.050/0.430  (0,1): 0.522/0.051/0.427  (1,1): 0.519/0.056/0.425
+  colour with 2 copies, first player's outcome by cell (win/tie/loss):  (0,0): 0.519/0.034/0.447  (0,1): 0.522/0.049/0.428  (1,1): 0.514/0.095/0.391
+4x4 board (16 cells), pool 3,3,3,3,2,2 (16 digits)
+ROOT obj=B  first player: win 0.548879  tie 0.008231  loss 0.442891   score +0.105988   states 24614632  942.8s
+  colour with 3 copies, first player's outcome by cell (win/tie/loss):  (0,0): 0.542/0.007/0.451  (0,1): 0.545/0.008/0.448  (1,1): 0.545/0.007/0.447
+  colour with 2 copies, first player's outcome by cell (win/tie/loss):  (0,0): 0.534/0.005/0.462  (0,1): 0.546/0.006/0.448  (1,1): 0.560/0.011/0.429
