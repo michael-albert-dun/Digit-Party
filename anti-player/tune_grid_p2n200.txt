@@ -1,0 +1,2 @@
+# HPLY=2 test: the cell for the NEXT digit is also chosen online (max over its cells) inside the estimate; run with   HPLY=2 HN=200
+p2n200_c05 0.05 0 0 25 0

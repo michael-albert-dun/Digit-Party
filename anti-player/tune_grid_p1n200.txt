@@ -1,0 +1,2 @@
+# control for the HPLY=2 test: the usual player (HPLY=1) but with only 200 sampled futures, run with   HPLY=1 HN=200
+p1n200_c05 0.05 0 0 25 0
