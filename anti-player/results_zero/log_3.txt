@@ -1,0 +1,20 @@
+[restart 3] warm start from /Users/ma/claude/dp/anti-player/best.txt
+[restart 3] iteration 0: 4000 training games, score 2.349, zero games 51.08%
+[restart 3] iteration 1000 objective 0.4608 (sigma 0.93)
+[restart 3] iteration 2000 objective 0.4513 (sigma 0.86)
+[restart 3] iteration 3000 objective 0.4470 (sigma 0.80)
+[restart 3] iteration 4000 objective 0.4455 (sigma 0.74)
+[restart 3] iteration 5000 objective 0.4438 (sigma 0.69)
+[restart 3] iteration 6000 objective 0.4412 (sigma 0.64)
+[restart 3] iteration 7000 objective 0.4395 (sigma 0.59)
+[restart 3] iteration 8000 objective 0.4390 (sigma 0.55)
+[restart 3] iteration 9000 objective 0.4385 (sigma 0.51)
+[restart 3] iteration 10000 objective 0.4380 (sigma 0.47)
+[restart 3] iteration 11000 objective 0.4377 (sigma 0.44)
+[restart 3] iteration 12000 objective 0.4367 (sigma 0.40)
+[restart 3] iteration 12000: 12000 training games, score 2.436, zero games 53.17%
+[restart 3] iteration 13000 objective 0.4666 (sigma 0.37)
+[restart 3] iteration 14000 objective 0.4635 (sigma 0.35)
+[restart 3] iteration 15000 objective 0.4607 (sigma 0.32)
+[restart 3] iteration 16000 objective 0.4593 (sigma 0.30)
+[restart 3] iteration 17000 objective 0.4579 (sigma 0.28)

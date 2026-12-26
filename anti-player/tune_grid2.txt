@@ -1,0 +1,11 @@
+# corner bonus scan (WA = 0, WB = 0).  Same boards as the first run (ids 3000-3199), so 'plain' and 'corner12' are reused.  tag WC WA WB HBE
+plain 0 0 0 25
+corner12 0.05 0 0 12
+c03_12 0.03 0 0 12
+c10_12 0.10 0 0 12
+c20_12 0.20 0 0 12
+c05_10 0.05 0 0 10
+c05_14 0.05 0 0 14
+c05_16 0.05 0 0 16
+c05_25 0.05 0 0 25
+c10_16 0.10 0 0 16

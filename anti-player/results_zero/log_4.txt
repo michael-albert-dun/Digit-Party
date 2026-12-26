@@ -1,0 +1,18 @@
+[restart 4] iteration 0: 4000 training games, score 5.231, zero games 34.42%
+[restart 4] iteration 1000 objective 0.5829 (sigma 0.93)
+[restart 4] iteration 2000 objective 0.5744 (sigma 0.86)
+[restart 4] iteration 3000 objective 0.5691 (sigma 0.80)
+[restart 4] iteration 4000 objective 0.5678 (sigma 0.74)
+[restart 4] iteration 5000 objective 0.5653 (sigma 0.69)
+[restart 4] iteration 6000 objective 0.5651 (sigma 0.64)
+[restart 4] iteration 7000 objective 0.5651 (sigma 0.59)
+[restart 4] iteration 8000 objective 0.5651 (sigma 0.55)
+[restart 4] iteration 9000 objective 0.5638 (sigma 0.51)
+[restart 4] iteration 10000 objective 0.5635 (sigma 0.47)
+[restart 4] iteration 11000 objective 0.5633 (sigma 0.44)
+[restart 4] iteration 12000 objective 0.5628 (sigma 0.40)
+[restart 4] iteration 12000: 12000 training games, score 4.626, zero games 41.42%
+[restart 4] iteration 13000 objective 0.5849 (sigma 0.37)
+[restart 4] iteration 14000 objective 0.5703 (sigma 0.35)
+[restart 4] iteration 15000 objective 0.5681 (sigma 0.32)
+[restart 4] iteration 16000 objective 0.5653 (sigma 0.30)

@@ -1,0 +1,12 @@
+[restart 1] warm start from /Users/ma/claude/dp/anti-player/results_zero/ck_2.txt
+[restart 1] iteration 0: 4000 training games, score 2.939, zero games 56.70%, moves before first pair 23.70
+[restart 1] iteration 1000 objective -23.8177 (sigma 0.93)
+[restart 1] iteration 2000 objective -23.8688 (sigma 0.86)
+[restart 1] iteration 3000 objective -23.9047 (sigma 0.80)
+[restart 1] iteration 4000 objective -23.9237 (sigma 0.74)
+[restart 1] iteration 5000 objective -23.9402 (sigma 0.69)
+[restart 1] iteration 6000 objective -23.9771 (sigma 0.64)
+[restart 1] iteration 7000 objective -23.9977 (sigma 0.59)
+[restart 1] iteration 8000 objective -24.0075 (sigma 0.55)
+[restart 1] iteration 9000 objective -24.0164 (sigma 0.51)
+[restart 1] iteration 10000 objective -24.0240 (sigma 0.47)

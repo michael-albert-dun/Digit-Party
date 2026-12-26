@@ -1,0 +1,3 @@
+4x4 board, 16 cells; largest set of mutually non-adjacent cells: 4
+  D   online (fair) P(no pair)   clairvoyant P   gap    fair/clairvoyant   states   seconds
+  4      0.014683              0.014683     0.0000     1.000             787440     5.3

@@ -8,7 +8,8 @@ Exploration of the daily puzzle at https://digit.party (5×5 grid, 25 random dig
 | `src/` | shared C++ engine: `sim.cpp` (game, heuristics, naive optimum), `endgame.cpp` (exact endgame solver), `fit.cpp`, `midplay.cpp` (midgame rules; includes the others) |
 | `params/p1.txt` | tuned heuristic parameters (loaded by `loadP`; programs find the file through the env var `DP_PARAMS`, set by `experiments/common.sh`) |
 | `experiments/` | one folder per experiment; each has a README, code, run script, summary script, `results/` (data) and `bin/` (compiled programs, safe to delete) |
-| `advisor-gui/` | sources of the single-file HTML advisor (engine, template, tests) and how to rebuild it |
+| `advisor-gui/` | sources of the single-file HTML advisor (score mode and a "Misère survival" mode) (engine, template, tests) and how to rebuild it |
+| `anti-player/` | side project: playing for the LOWEST score / for score 0 ("misère survival"): policies, advisors, hindsight player, exact solvers, small-board solutions; start with its README ("Where things stand") |
 | `docs/` | `Digit-Party-Heuristics.md` (rules write-up, needs updating), `Digit-Party-Advisor-Guide.md` (plain-language guide to the advisor) |
 | `research-tools/` | early exploratory C++/Python tools from the tuning/analysis phase (sandbox-only until the reorganisation; not maintained, may not build) |
 | `archive/` | the pre-reorganisation flat layout, moved intact; delete when happy |

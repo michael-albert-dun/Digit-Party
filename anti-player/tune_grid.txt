@@ -1,0 +1,9 @@
+# tag WC WA WB HBE      (bonus = +WC per empty corner - WA per adjacent empty pair - WB per blocked digit, applied while empties <= HBE;  plain = all zero)
+plain 0 0 0 25
+b12 0.03 0.03 0.3 12
+b10 0.03 0.03 0.3 10
+b14 0.03 0.03 0.3 14
+b12x2 0.06 0.06 0.6 12
+corner12 0.05 0 0 12
+adj12 0 0.05 0 12
+blocked12 0 0 0.5 12

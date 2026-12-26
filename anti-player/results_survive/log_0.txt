@@ -1,0 +1,11 @@
+[restart 0] iteration 0: 4000 training games, score 5.443, zero games 33.17%, moves before first pair 23.10
+[restart 0] iteration 1000 objective -23.3456 (sigma 0.93)
+[restart 0] iteration 2000 objective -23.4245 (sigma 0.86)
+[restart 0] iteration 3000 objective -23.4410 (sigma 0.80)
+[restart 0] iteration 4000 objective -23.4521 (sigma 0.74)
+[restart 0] iteration 5000 objective -23.4531 (sigma 0.69)
+[restart 0] iteration 6000 objective -23.4571 (sigma 0.64)
+[restart 0] iteration 7000 objective -23.4633 (sigma 0.59)
+[restart 0] iteration 8000 objective -23.4705 (sigma 0.55)
+[restart 0] iteration 9000 objective -23.4732 (sigma 0.51)
+[restart 0] iteration 10000 objective -23.4743 (sigma 0.47)

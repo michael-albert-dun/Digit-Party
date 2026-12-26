@@ -1,0 +1,11 @@
+# the corner bonus applied all game (HBE=25) with several weights, plus an edge-cell bonus.   tag WC WA WB HBE WE   (WE = bonus per empty edge cell)
+plain 0 0 0 25 0
+c05_25 0.05 0 0 25 0
+c02_25 0.02 0 0 25 0
+c10_25 0.10 0 0 25 0
+c20_25 0.20 0 0 25 0
+c50_25 0.50 0 0 25 0
+c10e03_25 0.10 0 0 25 0.03
+c10e05_25 0.10 0 0 25 0.05
+c10e10_25 0.10 0 0 25 0.10
+c05e02_25 0.05 0 0 25 0.02
