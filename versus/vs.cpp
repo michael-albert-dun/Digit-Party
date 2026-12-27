@@ -71,7 +71,27 @@ static uint64_t keyOf(const int8_t* b, int y) {
   uint64_t best = ~0ULL; for (int s = 0; s < NSYM; s++) best = min(best, hashBoard(b, y, s)); return best;
 }
 
-static unordered_map<uint64_t, double> memo;
+// One preallocated open-addressing table (linear probing; key 0 means empty). A node-based unordered_map made one
+// small allocation per state and freed them all after every game, which cost far more kernel time than solving on a
+// busy 8 GB machine. When the table is 75% full we simply stop inserting: still exact, but it can become much slower. 2^25 entries (537 MB,
+// 25M states) is enough for 8-empty endgames, where one position in six needed 12.5M states; 2^24 was too small.
+struct Memo {
+  struct Entry { uint64_t key; double val; };  // key and value side by side: one cache miss per probe
+  vector<Entry> t; size_t mask = 0, n = 0;
+  void init(int log2) { size_t c = (size_t)1 << log2; t.assign(c, Entry{0, 0.0}); mask = c - 1; n = 0; }
+  bool get(uint64_t k, double& v) const {
+    if (!k) k = 1;
+    for (size_t i = k & mask;; i = (i + 1) & mask) { if (t[i].key == k) { v = t[i].val; return true; } if (!t[i].key) return false; }
+  }
+  void put(uint64_t k, double v) {
+    if (!k) k = 1;
+    if (n * 4 >= (mask + 1) * 3) return;
+    for (size_t i = k & mask;; i = (i + 1) & mask) { if (!t[i].key) { t[i] = Entry{k, v}; n++; return; } if (t[i].key == k) return; }
+  }
+  size_t size() const { return n; }
+  void clear() { if (n) { fill(t.begin(), t.end(), Entry{0, 0.0}); n = 0; } }
+};
+static Memo memo;
 static uint64_t nodes = 0;
 double V(const int8_t* b, int cur, int nxt, double* Q = nullptr);
 
@@ -80,11 +100,11 @@ double U(const int8_t* b, int y) {
   int e = emptyCount(b);
   if (e == 0) return 0;
   uint64_t key = 0;
-  if (USE_CANON) { key = keyOf(b, y); auto it = memo.find(key); if (it != memo.end()) return it->second; }
+  if (USE_CANON) { key = keyOf(b, y); double hit; if (memo.get(key, hit)) return hit; }
   double v;
   if (e == 1) v = V(b, y, 0);
   else { double s = 0; for (int x = 1; x <= D; x++) s += V(b, y, x); v = s / D; }
-  if (USE_CANON) memo[key] = v;
+  if (USE_CANON) memo.put(key, v);
   return v;
 }
 
@@ -135,10 +155,11 @@ static int endgameMode(int e, int npos) {
 }
 
 int main(int argc, char** argv) {
-  if (argc >= 6 && string(argv[1]) == "endgame") { init(atoi(argv[2]), atoi(argv[3]), atoi(argv[4])); return endgameMode(atoi(argv[5]), argc > 6 ? atoi(argv[6]) : 5); }
+  if (argc >= 6 && string(argv[1]) == "endgame") { init(atoi(argv[2]), atoi(argv[3]), atoi(argv[4])); memo.init(getenv("VS_LOG2") ? atoi(getenv("VS_LOG2")) : 25); return endgameMode(atoi(argv[5]), argc > 6 ? atoi(argv[6]) : 5); }
   if (argc < 5) { fprintf(stderr, "usage: vs root|brutecheck R C D\n"); return 1; }
   string mode = argv[1];
   init(atoi(argv[2]), atoi(argv[3]), atoi(argv[4]));
+  memo.init(getenv("VS_LOG2") ? atoi(getenv("VS_LOG2")) : 25);
   if (mode == "brutecheck") { USE_SYM = false; USE_CANON = false; }
   int8_t b[25] = {0};
   auto t0 = chrono::steady_clock::now();

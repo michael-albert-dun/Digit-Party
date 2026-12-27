@@ -27,3 +27,18 @@ opponent's best immediate reply gain, their digit being known; exact = exact sol
 Self-play first-mover advantage (same policy both seats): greedy -0.85 +- 1.59, solo -0.82 +- 1.61, paranoid
 -0.70 +- 1.23 points/game, i.e. nothing detectable at this strength despite the exact parity effect in the endgame.
 Total points: greedy/solo self-play about 125 per game combined, paranoid self-play about 97.
+
+Rollout player (arena.cpp "rollout": each cell scored by N random continuations played by paranoid on both sides,
+same continuations for all cells; exact play once <= 6 cells are empty). Sandbox, seats swapped.
+  rollout(N=100) vs paranoid, 400 sequences:  +0.43 +- 0.37 points/game   (0.6 s per sequence per core)
+  rollout(N=500) vs paranoid, 100 sequences:  +0.94 +- 0.79
+  (for comparison: exact(6) vs paranoid +0.24 +- 0.15, exact(8) vs paranoid +0.38 +- 0.31 at 94 sequences)
+  Paranoid/greedy refactor check: paranoid vs greedy still +8.06 +- 0.37 over 300 sequences.
+
+Depth-limited expectimax ("deep", arena.cpp): the exact recursion V(b,cur,nxt)=max_c[gain-U(b',nxt)], U=mean over the
+unknown digit, cut off after D plies with value 0; exact play once <= 6 cells are empty. D=1 is greedy, D=2 is paranoid
+(checked: identical to paranoid on 100 sequences). Sandbox, seats swapped, vs paranoid:
+  D=3:  730 sequences  +0.80 +- 0.21   (0.25 s per sequence per core)
+  D=4:   80 sequences  +2.33 +- 0.70   (a few seconds per sequence per core)
+Odd depths end on one of my own greedy gains (optimistic), even depths on the opponent's reply (cautious), which may
+be why D=4 gains more than D=3.

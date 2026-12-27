@@ -29,3 +29,16 @@ Run on the Mac as a shared job pool: `caffeinate -i bash run_arena.sh exact para
 (args: A B games workers block exact_e; resumable). Sandbox results so far are in `results_small.txt`: paranoid beats
 greedy by 8 points and total scores fall from about 125 to about 97 per game, so denial matters; the first-mover
 advantage is not detectable yet.
+
+## Rollout player
+
+`arena` also knows a `rollout` policy: it scores each empty cell by the average margin over `ROLLOUT_N` random
+continuations (default 100) in which both sides play paranoid, using the same continuations for every cell, and plays
+exactly once `ROLLOUT_E` (default 6) cells are left. Example:
+`ROLLOUT_N=300 VS_LOG2=22 bash run_arena.sh rollout paranoid 1000 4 10` (output in `results/arena_rollout_paranoid_n300_e6`).
+
+## Depth-limited expectimax
+
+`deep` is the exact recursion cut off after `DEEP_D` plies (default 3), averaging over the one digit nobody has seen,
+and exact below `DEEP_E` empties (default 6). Depth 2 is the paranoid rule. Example:
+`DEEP_D=4 VS_LOG2=22 bash run_arena.sh deep paranoid 400 4 10` (output in `results/arena_deep_paranoid_d4_e6`).
