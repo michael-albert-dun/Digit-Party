@@ -4,7 +4,7 @@ rows = []
 for fn in glob.glob(sys.argv[1] + "/*.txt"):
     for line in open(fn):
         p = line.split()
-        if len(p) == 5: rows.append(tuple(map(int, p)))
+        if len(p) >= 5: rows.append(tuple(map(int, p[:5])))  # self-play lines carry two extra columns
 n = len(rows)
 if n == 0: sys.exit("no results")
 def stats(xs):

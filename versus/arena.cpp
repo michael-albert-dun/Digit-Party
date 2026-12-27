@@ -9,6 +9,7 @@
 // seat effects cancel. Work is split into blocks of BLOCK game ids; a block is claimed with mkdir OUTDIR/claim_<b>
 // and its results written to OUTDIR/<b>.txt, so any number of copies can run at once and a stopped run can resume.
 // Each result line:  g  scoreA scoreB (A first)  scoreA scoreB (A second)
+// Self-play (A == B) plays each sequence once and adds two columns, the first two digits (see firstmover.py).
 #define main vs_main
 #include "vs.cpp"
 #undef main
@@ -163,6 +164,12 @@ int main(int argc, char** argv) {
       int seq[26]; for (int i = 0; i < 26; i++) seq[i] = rdig();
       int a1, b1, a2, b2;
       prs = s0 * 2654435761ULL + 17; play(ka, kb, seq, &a1, &b1);
+      if (ka == kb) {
+        // self-play: both seats run the same deterministic policy, so the swapped game would repeat this one. Write the
+        // same five columns (the swapped game as its mirror image) plus the first two digits, for firstmover.py.
+        fprintf(f, "%d %d %d %d %d %d %d\n", g, a1, b1, b1, a1, seq[0], seq[1]); fflush(f);
+        continue;
+      }
       prs = s0 * 2654435761ULL + 17; play(kb, ka, seq, &b2, &a2);
       fprintf(f, "%d %d %d %d %d\n", g, a1, b1, a2, b2); fflush(f);  // so progress shows in the .tmp file
     }

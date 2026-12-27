@@ -42,3 +42,4 @@ unknown digit, cut off after D plies with value 0; exact play once <= 6 cells ar
   D=4:   80 sequences  +2.33 +- 0.70   (a few seconds per sequence per core)
 Odd depths end on one of my own greedy gains (optimistic), even depths on the opponent's reply (cautious), which may
 be why D=4 gains more than D=3.
+  D=4 on the Mac, 400 sequences: +1.21 +- 0.33 (the 80-sequence sandbox figure +2.33 +- 0.70 was a high draw; D=3 vs D=4 is not separable yet)
