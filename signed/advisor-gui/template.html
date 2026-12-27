@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signed Digit Party advisor</title>
+<style>
+:root{--red:#d6303c;--grey:#b0b0b0;--green:#2a9d4a;--orange:#e8923a}
+body{font-family:system-ui,sans-serif;margin:0;padding:18px;display:flex;flex-direction:column;align-items:center;color:#111}
+h1{font-size:1.5rem;margin:.2rem 0 .6rem}
+#board{display:grid;grid-template-columns:repeat(5,76px);grid-template-rows:repeat(5,76px);border:4px solid var(--grey);border-radius:16px;overflow:hidden;background:#fff}
+.cell{border:1px solid #e3e3e3;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:2.3rem;font-weight:800;cursor:pointer;position:relative;user-select:none}
+.cell.neg{color:var(--red)}
+.cell.rec{box-shadow:inset 0 0 0 4px var(--green)}
+.cell.alt{box-shadow:inset 0 0 0 3px var(--orange);}
+.cell .val{position:absolute;bottom:3px;font-size:.7rem;font-weight:600;color:#555}
+.cell.empty:hover{background:#f1f2f4}
+.row{display:flex;gap:10px;margin:10px 0;align-items:center}
+.box{border:3px solid var(--grey);border-radius:14px;padding:6px 18px;text-align:center;min-width:90px;cursor:pointer}
+.box.active{border-color:#7a4fd0}.box .n{font-size:2.4rem;font-weight:800;height:2.9rem}.box .cap{font-size:.8rem;color:#666}
+.box .n.neg,.pad button.neg{color:var(--red)}
+.pad{display:grid;grid-template-columns:repeat(var(--nd,5),40px);gap:4px}
+.pad button{font-size:1.1rem;font-weight:700;padding:6px 0;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}
+.pad button:hover{background:#f1f2f4}
+button.act{padding:7px 14px;border:1px solid #bbb;border-radius:8px;background:#fff;cursor:pointer;font-size:.95rem}
+#score{font-size:1.6rem;font-weight:800}
+#info{min-height:3.4rem;max-width:520px;text-align:center;font-size:.95rem;color:#333}
+</style></head><body>
+<h1>Signed Digit Party advisor</h1>
+<div class="row"><div>Score <span id="score">0</span></div><div>Empty <span id="empt">25</span></div></div>
+<div id="board"></div>
+<div class="row"><div class="box" id="nowbox"><div class="n" id="now"></div><div class="cap">now</div></div>
+<div class="box" id="nextbox"><div class="n" id="next"></div><div class="cap">next</div></div></div>
+<div class="pad" id="padneg"></div><div style="height:4px"></div><div class="pad" id="padpos"></div>
+<div class="row"><button class="act" id="rand">Random digit</button><button class="act" id="undo">Undo</button><button class="act" id="reset">New game</button><button class="act" id="more">Think harder</button></div>
+<div id="info"></div>
+<script>
+/*ENGINE*/
+</script>
+<script>
+(function () {
+  var board = new Array(25).fill(0), hist = [], now = 0, next = 0, slot = 'now', score = 0, R = 400, EXACT = 4;
+  var $ = function (i) { return document.getElementById(i); }, MINUS = '\u2212';
+  function fmt(v) { return v ? (v < 0 ? MINUS + (-v) : String(v)) : ''; }
+  var cells = [];
+  for (var i = 0; i < 25; i++) { (function (i) { var d = document.createElement('div'); d.className = 'cell empty'; d.onclick = function () { place(i); }; $('board').appendChild(d); cells.push(d); })(i); }
+  function mkpad(el, sign) { for (var m = 1; m <= SG.D; m++) (function (v) { var b = document.createElement('button'); b.textContent = fmt(v); if (v < 0) b.className = 'neg'; b.onclick = function () { setDigit(v); }; $(el).appendChild(b); })(sign * m); }
+  mkpad('padneg', -1); mkpad('padpos', 1);
+  function setDigit(v) { if (slot === 'now') { now = v; slot = 'next'; } else { next = v; } render(true); }
+  function place(c) {
+    if (board[c] || !now) return;
+    var e = SG.emptyCount(board); if (e > 1 && !next) { $('info').textContent = 'Enter the next digit first.'; return; }
+    hist.push({ board: board.slice(), now: now, next: next, score: score, slot: slot });
+    score += SG.gainAt(board, c, now); board[c] = now; now = next; next = 0; slot = now ? 'next' : 'now';
+    render(true);
+  }
+  $('undo').onclick = function () { var h = hist.pop(); if (h) { board = h.board; now = h.now; next = h.next; score = h.score; slot = h.slot; render(true); } };
+  $('reset').onclick = function () { board.fill(0); hist = []; now = next = 0; score = 0; slot = 'now'; render(true); };
+  $('rand').onclick = function () { var m = 1 + ((Math.random() * SG.D) | 0), v = Math.random() < .5 ? m : -m; setDigit(v); };
+  $('more').onclick = function () { R *= 2; render(true); };
+  $('nowbox').onclick = function () { slot = 'now'; render(false); };
+  $('nextbox').onclick = function () { slot = 'next'; render(false); };
+  var token = 0;
+  function render(advise) {
+    var e = SG.emptyCount(board);
+    for (var i = 0; i < 25; i++) { var v = board[i]; cells[i].className = 'cell' + (v ? '' : ' empty') + (v < 0 ? ' neg' : ''); cells[i].textContent = fmt(v); }
+    $('now').textContent = fmt(now); $('now').className = 'n' + (now < 0 ? ' neg' : '');
+    $('next').textContent = fmt(next); $('next').className = 'n' + (next < 0 ? ' neg' : '');
+    $('nowbox').className = 'box' + (slot === 'now' ? ' active' : ''); $('nextbox').className = 'box' + (slot === 'next' ? ' active' : '');
+    $('score').textContent = score; $('empt').textContent = e;
+    if (e === 0) { $('info').textContent = 'Board full: final score ' + score + '.'; return; }
+    if (!advise) return;
+    if (!now || (e > 1 && !next)) { $('info').textContent = now ? 'Choose the next digit.' : 'Choose the current digit.'; return; }
+    $('info').textContent = 'Thinking\u2026'; var my = ++token;
+    setTimeout(function () {
+      if (my !== token) return;
+      var t0 = Date.now(), res = SG.advise(board, now, next, R, EXACT), ms = Date.now() - t0;
+      var top = res.cells[0].value, txt = [];
+      res.cells.forEach(function (x, k) {
+        if (k === 0) cells[x.cell].classList.add('rec');
+        else if (top - x.value < 0.5) cells[x.cell].classList.add('alt');
+        if (k < 6 || top - x.value < 0.5) { var s = document.createElement('span'); s.className = 'val'; s.textContent = (score + x.value).toFixed(1); cells[x.cell].appendChild(s); }
+      });
+      $('info').textContent = (res.exact ? 'Exact. ' : 'Estimate from ' + R + ' random futures per cell. ') + 'Expected final score if you play the green cell: ' + (score + top).toFixed(1) + ' (' + ms + ' ms). Small figures: expected final score for that cell; orange = within 0.5.';
+    }, 20);
+  }
+  render(true);
+})();
+</script></body></html>

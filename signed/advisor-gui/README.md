@@ -1,0 +1,6 @@
+# Signed Digit Party advisor (single-file HTML)
+
+`Signed-Digit-Party-Advisor.html`: pick Now and Next from the pad (negatives red), click a cell to place Now, undo, new game, "Think harder" (doubles the rollouts). The green cell is the advice; orange cells are within 0.5 points; small figures give each cell's expected final score.
+Method: for every empty cell, mean over 400 common random futures of (gain + the 56-number rule played to the end); exact calculation (no sampling) once 5 or fewer cells are empty. Same algorithm as `../advisor.cpp` (C++ measured +2.6 +- 1.0 points over the rule, 132 paired games, snapshot rule).
+**Build:** `python3 build.py [params file] [output] [D=5]` (default `../params/p1.txt`; embeds the 56 numbers into `engine.js`). Currently built from `../params/p1_snapshot.txt`; rebuild when the rule is final.
+**Tests (`tests/`):** `dump.cpp` writes positions with the C++ rule's choice and exact values; `tengine.js` (JS rule vs C++: 2,500 positions, 0 mismatches; exact values at <=4 empties: 400, 0 mismatches), `tspeed.js`, `tpage.js file.html` (jsdom smoke test of the page; not yet looked at in a real browser). Exact search here has no symmetry reduction, so 5 empties takes about 1 s.
