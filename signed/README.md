@@ -13,11 +13,12 @@ History: first built for D=9; with 18 signed values there was too little groupin
 - `advisor-gui/`: single-file HTML advisor (negatives red); see its README.
 
 ## Results so far (D=5, mean score per game; bound about 81)
-| policy | score |
-|---|---|
-| greedy, best tie-break (prefer many empty neighbours) | 57.3 |
-| depth-2 expectimax | 58.8 - 60.3 (seed sets differ) |
-| tuned rule | 60.3 (held-out) |
-| rollout advisor (100 futures) | +7.8 +- 0.75 over the rule (160 paired games, 59.0 -> 66.8) |
+Greedy with the best tie-break (prefer many empty neighbours) scores 57.3; depth-2 expectimax about 59-60. Rules and advisor, paired on the same 2,000 games (ids 100000-101999):
 
-Next: log advisor/rule disagreements, refit the rule, add features; larger paired advisor run on the Mac.
+| rule | rule alone | advisor (100 futures, exact at <=5 empties) | advisor - rule |
+|---|---|---|---|
+| p1: 56-number rule tuned on games | 59.6 | 65.9 | +6.3 +- 0.23 |
+| fit_r6: 101-number rule refitted to advisor values (DAgger, 6 rounds) | 64.0 | 67.3 | +3.3 +- 0.22 |
+
+The refit (`run_loop.sh`: label positions with advisor values, fit by regret, repeat) took the rule from 60.3 to 64.4 on held-out games (4,000 games, fixed seeds 1000000-1003999); the gain per round fell from +0.3 to +0.15 by round 6. The version-2 features (group liberties etc.) are what made the refit work: the original 56 features could not reduce regret at all. Early-game agreement with the advisor is still low (rule picks an advisor-best cell about 12% of the time at 22-25 empties).
+A first test of separate early/mid/late rules (short fits) gave no gain in game score (-0.34 +- 0.17); `phased/run_phased.sh` runs it properly.

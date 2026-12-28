@@ -1,1 +1,3 @@
 advisor-gui/engine_built.js
+results/labels_*.txt
+results/.tmp_*

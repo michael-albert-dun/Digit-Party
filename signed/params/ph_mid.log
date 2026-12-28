@@ -1,0 +1,7 @@
+positions train 94500 test 94500; start regret train 0.4719 test 0.4728
+33840 trials, 6707 accepted: regret train 0.4614 test 0.4651
+  test,  2- 6 empties:      0 positions, regret 0.000, rule picks an advisor-best cell 0.0%
+  test,  7-11 empties:  42000 positions, regret 0.416, rule picks an advisor-best cell 57.4%
+  test, 12-16 empties:  52500 positions, regret 0.504, rule picks an advisor-best cell 44.6%
+  test, 17-21 empties:      0 positions, regret 0.000, rule picks an advisor-best cell 0.0%
+  test, 22-25 empties:      0 positions, regret 0.000, rule picks an advisor-best cell 0.0%

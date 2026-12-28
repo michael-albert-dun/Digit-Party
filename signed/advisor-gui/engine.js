@@ -1,5 +1,5 @@
 // Signed Digit Party advisor engine (5x5, magnitudes 1..D, pair score +-d; D is set by build.py). Mirrors ../heur.h, ../sg.h, ../advisor.cpp.
-// Board: array of 25 ints (0 empty, +-1..9). PARAMS is replaced at build time by the 56 numbers of the tuned rule.
+// Board: array of 25 ints (0 empty, +-1..9). PARAMS is replaced at build time by the 101 numbers of the tuned rule.
 var SG = (function () {
   var PARAMS = [/*PARAMS*/];
   var D = /*D*/5, NV = 2 * D;
@@ -25,6 +25,15 @@ var SG = (function () {
     var s = (same - opp) * m;
     s += PARAMS[(m - 1) * 3 + CLS[c]] + PARAMS[27 + m - 1] * emp + PARAMS[36 + m - 1] * diff + PARAMS[45 + m - 1] * opp;
     if (nx && Math.abs(nx) === m && emp > 0) s += ((nx > 0) === (v > 0) ? PARAMS[54] : PARAMS[55]) * m;
+    // version-2 features (see ../heur.h): group liberties, other same-class digits, poisoned empty neighbours, opposite-class total, opposite-class at distance 2
+    var vis = [], lib = [], st = [c], libs = 0, grp = 0, cls = 0, oppt = 0, poison = 0, opp2 = 0, y, j, x;
+    vis[c] = true;
+    while (st.length) { x = st.pop(); var nb = NB[x]; for (var q = 0; q < nb.length; q++) { y = nb[q]; if (y === c) continue; if (b[y] === v) { if (!vis[y]) { vis[y] = true; grp++; st.push(y); } } else if (!b[y] && !lib[y]) { lib[y] = true; libs++; } } }
+    for (y = 0; y < NC; y++) { if (b[y] === v) cls++; else if (b[y] === -v) oppt++; }
+    for (var k2 = 0; k2 < n.length; k2++) { var nn = n[k2]; if (b[nn]) continue; var nl = NB[nn]; for (j = 0; j < nl.length; j++) { var w2 = nl[j]; if (w2 !== c && b[w2] === -v) { poison++; break; } } }
+    var r0 = (c / 5) | 0, c0 = c % 5;
+    for (y = 0; y < NC; y++) if (b[y] === -v) { var dr = Math.abs(((y / 5) | 0) - r0), dc = Math.abs(y % 5 - c0); if (Math.max(dr, dc) === 2) opp2++; }
+    s += PARAMS[56 + m - 1] * libs + PARAMS[65 + m - 1] * (cls - grp) + PARAMS[74 + m - 1] * poison + PARAMS[83 + m - 1] * oppt + PARAMS[92 + m - 1] * opp2;
     return s;
   }
   function hchoose(b, v, nx) {

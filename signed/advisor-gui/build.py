@@ -6,7 +6,8 @@ here = os.path.dirname(os.path.abspath(__file__))
 par = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'params', 'p1.txt')
 out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, 'Signed-Digit-Party-Advisor.html')
 nums = [x for x in open(par).read().split()]
-assert len(nums) == 56
+assert len(nums) in (56, 101)
+nums += ['0'] * (101 - len(nums))   # 56-number files: the version-2 features get coefficient 0
 D = sys.argv[3] if len(sys.argv) > 3 else '5'
 e = open(os.path.join(here, 'engine.js')).read().replace('/*PARAMS*/', ','.join(nums)).replace('/*D*/5', D)
 open(os.path.join(here, 'engine_built.js'), 'w').write(e)
