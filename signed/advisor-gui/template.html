@@ -2,12 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signed Digit Party advisor</title>
 <style>
-:root{--red:#d6303c;--grey:#b0b0b0;--green:#2a9d4a;--orange:#e8923a}
-body{font-family:system-ui,sans-serif;margin:0;padding:18px;display:flex;flex-direction:column;align-items:center;color:#111}
+:root{--neg:#d55e00;--pos:#111;--grey:#b0b0b0;--green:#2a9d4a;--orange:#e8923a}
+body{font-family:system-ui,sans-serif;margin:0;padding:18px;display:flex;flex-direction:column;align-items:center;color:var(--pos)}
 h1{font-size:1.5rem;margin:.2rem 0 .6rem}
 #board{display:grid;grid-template-columns:repeat(5,76px);grid-template-rows:repeat(5,76px);border:4px solid var(--grey);border-radius:16px;overflow:hidden;background:#fff}
 .cell{border:1px solid #e3e3e3;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:2.3rem;font-weight:800;cursor:pointer;position:relative;user-select:none}
-.cell.neg{color:var(--red)}
+.cell.neg{color:var(--neg)}
 .cell.rec{box-shadow:inset 0 0 0 4px var(--green)}
 .cell.alt{box-shadow:inset 0 0 0 3px var(--orange);}
 .cell .val{position:absolute;bottom:3px;font-size:.7rem;font-weight:600;color:#555}
@@ -15,7 +15,7 @@ h1{font-size:1.5rem;margin:.2rem 0 .6rem}
 .row{display:flex;gap:10px;margin:10px 0;align-items:center}
 .box{border:3px solid var(--grey);border-radius:14px;padding:6px 18px;text-align:center;min-width:90px;cursor:pointer}
 .box.active{border-color:#7a4fd0}.box .n{font-size:2.4rem;font-weight:800;height:2.9rem}.box .cap{font-size:.8rem;color:#666}
-.box .n.neg,.pad button.neg{color:var(--red)}
+.box .n.neg,.pad button.neg{color:var(--neg)}
 .pad{display:grid;grid-template-columns:repeat(var(--nd,5),40px);gap:4px}
 .pad button{font-size:1.1rem;font-weight:700;padding:6px 0;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}
 .pad button:hover{background:#f1f2f4}
@@ -29,7 +29,7 @@ button.act{padding:7px 14px;border:1px solid #bbb;border-radius:8px;background:#
 <div class="row"><div class="box" id="nowbox"><div class="n" id="now"></div><div class="cap">now</div></div>
 <div class="box" id="nextbox"><div class="n" id="next"></div><div class="cap">next</div></div></div>
 <div class="pad" id="padneg"></div><div style="height:4px"></div><div class="pad" id="padpos"></div>
-<div class="row"><button class="act" id="rand">Random digit</button><button class="act" id="undo">Undo</button><button class="act" id="reset">New game</button><button class="act" id="more">Think harder</button></div>
+<div class="row"><button class="act" id="rand">Random digit</button><button class="act" id="undo">Undo</button><button class="act" id="reset">New game</button><button class="act" id="more">Think harder</button><label style="font-size:.9rem"><input type="checkbox" id="signs"> show minus signs</label></div>
 <div id="info"></div>
 <script>
 /*ENGINE*/
@@ -38,10 +38,13 @@ button.act{padding:7px 14px;border:1px solid #bbb;border-radius:8px;background:#
 (function () {
   var board = new Array(25).fill(0), hist = [], now = 0, next = 0, slot = 'now', score = 0, R = 400, EXACT = 4;
   var $ = function (i) { return document.getElementById(i); }, MINUS = '\u2212';
-  function fmt(v) { return v ? (v < 0 ? MINUS + (-v) : String(v)) : ''; }
+  var SIGNS = false;
+  function fmt(v) { return v ? (v < 0 ? (SIGNS ? MINUS : '') + (-v) : String(v)) : ''; }
+  function spoken(v) { return v ? (v < 0 ? MINUS + (-v) : String(v)) : ''; }  // used for tooltips / screen readers, so the sign is never lost
   var cells = [];
   for (var i = 0; i < 25; i++) { (function (i) { var d = document.createElement('div'); d.className = 'cell empty'; d.onclick = function () { place(i); }; $('board').appendChild(d); cells.push(d); })(i); }
-  function mkpad(el, sign) { for (var m = 1; m <= SG.D; m++) (function (v) { var b = document.createElement('button'); b.textContent = fmt(v); if (v < 0) b.className = 'neg'; b.onclick = function () { setDigit(v); }; $(el).appendChild(b); })(sign * m); }
+  var padBtns = [];
+  function mkpad(el, sign) { for (var m = 1; m <= SG.D; m++) (function (v) { var b = document.createElement('button'); b.textContent = fmt(v); b.title = spoken(v); b.setAttribute('aria-label', spoken(v)); padBtns.push([b, v]); if (v < 0) b.className = 'neg'; b.onclick = function () { setDigit(v); }; $(el).appendChild(b); })(sign * m); }
   mkpad('padneg', -1); mkpad('padpos', 1);
   function setDigit(v) { if (slot === 'now') { now = v; slot = 'next'; } else { next = v; } render(true); }
   function place(c) {
@@ -60,7 +63,7 @@ button.act{padding:7px 14px;border:1px solid #bbb;border-radius:8px;background:#
   var token = 0;
   function render(advise) {
     var e = SG.emptyCount(board);
-    for (var i = 0; i < 25; i++) { var v = board[i]; cells[i].className = 'cell' + (v ? '' : ' empty') + (v < 0 ? ' neg' : ''); cells[i].textContent = fmt(v); }
+    for (var i = 0; i < 25; i++) { var v = board[i]; cells[i].className = 'cell' + (v ? '' : ' empty') + (v < 0 ? ' neg' : ''); cells[i].textContent = fmt(v); cells[i].title = spoken(v); cells[i].setAttribute('aria-label', spoken(v)); }
     $('now').textContent = fmt(now); $('now').className = 'n' + (now < 0 ? ' neg' : '');
     $('next').textContent = fmt(next); $('next').className = 'n' + (next < 0 ? ' neg' : '');
     $('nowbox').className = 'box' + (slot === 'now' ? ' active' : ''); $('nextbox').className = 'box' + (slot === 'next' ? ' active' : '');
@@ -81,6 +84,9 @@ button.act{padding:7px 14px;border:1px solid #bbb;border-radius:8px;background:#
       $('info').textContent = (res.exact ? 'Exact. ' : 'Estimate from ' + R + ' random futures per cell. ') + 'Expected final score if you play the green cell: ' + (score + top).toFixed(1) + ' (' + ms + ' ms). Small figures: expected final score for that cell; orange = within 0.5.';
     }, 20);
   }
+  $('signs').onchange = function () { SIGNS = this.checked; padBtns.forEach(function (x) { x[0].textContent = fmt(x[1]); }); render(false); };
+  // optional colour override: ?neg=%23d6303c&pos=%23111111
+  try { var q = new URLSearchParams(location.search); if (q.get('neg')) document.documentElement.style.setProperty('--neg', q.get('neg')); if (q.get('pos')) document.documentElement.style.setProperty('--pos', q.get('pos')); } catch (e) {}
   render(true);
 })();
 </script></body></html>
