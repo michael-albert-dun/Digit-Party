@@ -41,6 +41,7 @@ Michael's exploration of the single-player puzzle Digit Party: heuristics, a sea
 - Compile on the Mac with clang using the SDK libc++ headers (done by `common.sh`; Command Line Tools headers are missing); no `-march=native`. A Linux binary will not run on the Mac (and vice versa). The device VM (`device_bash`) is Linux with g++ (`CXX=g++`), no `rm` by default; use it for file operations and quick tests.
 
 ## Working with Michael
+- **Progress reports:** any long-running pool or loop script must print a short progress report (1-2 lines: done/total, current value, elapsed) roughly every 10 minutes, in addition to being resumable.
 - Prefers plain prose with a table where it helps; wants the honest take (he spotted that the lookahead table was not an upper bound for honest play, and that the naive optimum table was wrong).
 - State what is measured versus guessed; do not call a lower-bound policy estimate an upper bound.
 - He checks progress mid-run; give commands that are safe while a run is going.

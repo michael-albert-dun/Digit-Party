@@ -1,0 +1,4 @@
+bin/
+results/labels_*
+results/.tmp_*
+params/p_sandbox.txt
