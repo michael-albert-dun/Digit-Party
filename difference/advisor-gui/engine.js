@@ -14,20 +14,36 @@ for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
   const er = (r === 0 || r === 4), ec = (c === 0 || c === 4);
   CLS.push(er && ec ? 0 : (er || ec) ? 1 : 2);
 }
+const NBSET = new Uint8Array(625); for (let i = 0; i < 25; i++) for (const j of NB[i]) NBSET[i * 25 + j] = 1;
 const EXACT_E = 6;
 function gainAt(b, c, d) { let s = 0; const nb = NB[c]; for (let k = 0; k < nb.length; k++) { const v = b[nb[k]]; if (v) s += v > d ? v - d : d - v; } return s; }
 function emptyCount(b) { let e = 0; for (let c = 0; c < 25; c++) if (!b[c]) e++; return e; }
 // AVG[d]: expected |x - d| for a uniform random digit x: what an empty neighbour of a d is worth, roughly, once it is filled
 const AVG = [0]; for (let d = 1; d <= 9; d++) { let s = 0; for (let x = 1; x <= 9; x++) s += Math.abs(x - d); AVG.push(s / 9); }
 let MU = /*MU*/1.0;
-// ---- continuation rule: immediate gain plus MU * (value of the empty neighbours this digit leaves behind) ----
+// ---- continuation rule: the 55-number rule fitted in dp/difference (params/fit_r4.txt, mean 277.1 on 4000 held-out games) ----
+// score(cell) = gain now + A[d][class] + B[d]*(empty neighbours) + H1[d]*sum_e max_x gain'(e,x) + H2[d]*sum_e (max_x gain'(e,x) - max_x gain(e,x))
+//               + WN * (best score the next digit could get anywhere after this placement)
+// where gain'(e,x) is gain(e,x) after the digit has been put on the cell. Layout: A 0..26 [(d-1)*3+class], B 27..35, H1 36..44, WN 45, H2 46..54.
+const RP = [9.28534, 4.18923, -1.75909, 5.71427, 0.79239, -7.11005, 12.50908, 8.84607, -1.60105, 4.23679, -2.14196, -13.40047, 7.90376, -0.02933, -11.60647, -2.40861, -9.52072, -20.71854, 8.44698, 3.41717, -7.06000, 10.50512, 5.10241, -2.98157, 8.32300, 3.17396, -3.88269, 1.86809, 2.72463, 0.60452, 0.39620, 11.18745, -0.14902, 0.91660, 2.25022, 2.80062, 0.03942, 0.00856, 0.03159, 0.01606, -0.02455, 0.04049, 0.02547, 0.02836, 0.02649, 0.27000, 0.21943, 0.09749, 0.30448, 0.39988, -2.05626, 0.36488, 0.25650, 0.09830, 0.13390];
+const GG = new Int32Array(25 * 10), GM = new Int32Array(25);
 function rule(b, d, nxt) {
+  for (let c = 0; c < 25; c++) if (!b[c]) { let m = 0; for (let x = 1; x <= 9; x++) { const g = gainAt(b, c, x); GG[c * 10 + x] = g; if (g > m) m = g; } GM[c] = m; }
   let best = -1, bs = -1e18;
   for (let c = 0; c < 25; c++) if (!b[c]) {
-    let emp = 0; const nb = NB[c];
-    for (let k = 0; k < nb.length; k++) if (!b[nb[k]]) emp++;
-    const s = gainAt(b, c, d) + MU * AVG[d] * emp;
-    if (s > bs + 1e-12) { bs = s; best = c; }
+    let emp = 0, h1 = 0, h2 = 0; const nb = NB[c];
+    for (let k = 0; k < nb.length; k++) {
+      const e = nb[k]; if (b[e]) continue; emp++;
+      let m = 0; for (let x = 1; x <= 9; x++) { const g = GG[e * 10 + x] + (x > d ? x - d : d - x); if (g > m) m = g; }
+      h1 += m; h2 += m - GM[e];
+    }
+    let s = GG[c * 10 + d] + RP[(d - 1) * 3 + CLS[c]] + RP[27 + d - 1] * emp + RP[36 + d - 1] * h1 + RP[46 + d - 1] * h2;
+    if (nxt && RP[45] !== 0) {
+      let nbst = 0;
+      for (let e = 0; e < 25; e++) if (!b[e] && e !== c) { let g = GG[e * 10 + nxt]; if (NBSET[c * 25 + e]) g += nxt > d ? nxt - d : d - nxt; if (g > nbst) nbst = g; }
+      s += RP[45] * nbst;
+    }
+    if (s > bs) { bs = s; best = c; }
   }
   return best;
 }
@@ -178,4 +194,29 @@ const MC = (function () {
   return res;
 })();
 function boundOf(digits) { let o = 0; for (let k = 1; k <= 8; k++) o += MC[digits.filter(d => d <= k).length]; return o; }
-if (typeof module !== 'undefined') module.exports = { solve, gainAt, NB, CLS, compMove, rule, MC, boundOf, Vopt, canon, emptyCount, setMU: v => { MU = v; }, AVG };
+// Best arrangement of these digits on the board (the hindsight optimum, since placement order does not change the final score):
+// simulated annealing over swaps, fixed seed so the page always reports the same value for the same game. A lower bound on the true
+// optimum; measured to be within a few tenths of it on average (see README).
+function hindsightOf(digits, restarts, iters) {
+  restarts = restarts || 4; iters = iters || 400000;
+  let st = 123456789 >>> 0; const rnd = () => { st ^= st << 13; st >>>= 0; st ^= st >>> 17; st ^= st << 5; st >>>= 0; return st / 4294967296; };
+  const a = new Array(25); let best = 0;
+  for (let r = 0; r < restarts; r++) {
+    for (let i = 0; i < 25; i++) a[i] = digits[i];
+    for (let i = 24; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    let cur = 0; for (let i = 0; i < 25; i++) for (const j of NB[i]) if (j > i) cur += Math.abs(a[i] - a[j]);
+    let bst = cur;
+    for (let it = 0; it < iters; it++) {
+      const T = 3 * Math.pow(0.05 / 3, it / iters);
+      const i = Math.floor(rnd() * 25), j = Math.floor(rnd() * 25);
+      if (a[i] === a[j]) continue;
+      let d = 0;
+      for (const n of NB[i]) if (n !== j) d += Math.abs(a[j] - a[n]) - Math.abs(a[i] - a[n]);
+      for (const n of NB[j]) if (n !== i) d += Math.abs(a[i] - a[n]) - Math.abs(a[j] - a[n]);
+      if (d >= 0 || Math.exp(d / T) > rnd()) { const t = a[i]; a[i] = a[j]; a[j] = t; cur += d; if (cur > bst) bst = cur; }
+    }
+    if (bst > best) best = bst;
+  }
+  return best;
+}
+if (typeof module !== 'undefined') module.exports = { solve, gainAt, NB, CLS, compMove, rule, MC, boundOf, hindsightOf, Vopt, canon, emptyCount, setMU: v => { MU = v; }, AVG };

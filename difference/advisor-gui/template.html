@@ -16,7 +16,7 @@
   h1 { font-size: 20px; margin: 0 0 14px; font-weight: 650; }
   .layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-  .left { flex: 0 0 auto; }
+  .left { flex: 0 0 auto; max-width: 400px; }
   .right { flex: 1 1 300px; min-width: 280px; }
   .gridbox { display: grid; grid-template-columns: 22px repeat(5, 62px); grid-template-rows: 22px repeat(5, 62px); gap: 4px; }
   .axis { color: var(--muted); font-size: 12px; display: flex; align-items: center; justify-content: center; }
@@ -97,8 +97,7 @@
         <button id="undo" disabled>Undo</button>
         <button id="clearBoard">New game</button>
         <button id="playOut" title="Plays the rest of the game with random digits, placing the advisor's best move each time">&#9654; Play out</button>
-        <span class="small" style="margin-left:6px">Slower</span><input type="range" id="spd" min="0" max="100" value="23" style="width:110px;vertical-align:middle" title="Speed of the play-out"><span class="small">Faster</span>
-        <span class="small" id="spdTxt" style="margin-left:6px"></span>
+        <span class="speedrow" style="display:flex;align-items:center;gap:6px;flex-basis:100%"><span class="small">Slower</span><input type="range" id="spd" min="0" max="100" value="23" style="width:110px;vertical-align:middle" title="Speed of the play-out"><span class="small">Faster</span><span class="small" id="spdTxt" style="margin-left:6px"></span></span>
       </div>
       <div class="small" style="margin-top:12px">Board (25 characters, row by row, <code>.</code> = empty)</div>
       <input class="bs" id="bstr" spellcheck="false" autocomplete="off">
@@ -367,8 +366,8 @@
     }
     const sc = score();
     if (e === 0) {
-      const ideal = boundOfBoard();
-      $('stats').innerHTML = '<span class="final">Final score ' + sc + ' (random play averages about 213; the hindsight bound for these digits is ' + ideal + ')</span>';
+      const hb = hindsightBounds();
+      $('stats').innerHTML = '<span class="final">Final score ' + sc + '</span> <span class="small">(random play averages about 213. With all 25 digits known in advance the best possible arrangement of these digits scores about <b>' + hb.opt + '</b> (found by annealing, so possibly a point or so low); no arrangement can exceed <b>' + hb.bound + '</b>, a mathematical upper bound that is usually 10 points or so too high.)</span>';
     } else {
       $('stats').innerHTML = 'Score so far <b>' + sc + '</b> · placed <b>' + (25 - e) + '</b> of 25 · empty <b>' + e + '</b>';
     }
@@ -408,7 +407,8 @@
     });
   }
   // hindsight bound for the digits on a full board (see engine.js: MC / boundOf)
-  function boundOfBoard() { const m = new Function(engineSrc + '\n;return {boundOf};')(); return m.boundOf(board.filter(v => v)); }
+  let hbKey = '', hbVal = null;
+  function hindsightBounds() { const key = board.join(''); if (key === hbKey) return hbVal; const m = new Function(engineSrc + '\n;return {boundOf, hindsightOf};')(); const d = board.filter(v => v); hbVal = { bound: m.boundOf(d), opt: m.hindsightOf(d) }; hbKey = key; return hbVal; }
 
   document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button'); if (b) b.blur(); });
   syncInputs(); render(); $('cur').focus();
